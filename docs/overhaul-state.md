@@ -71,6 +71,10 @@ hook does not fire on a merge). All phase, worker and worktree branches deleted;
 Released 2.0.5 (versionCode 37, bump commit `45ec917`) to the Play `alpha` track (closed testing) with
 `.\release.ps1` and `.\gradlew.bat publishReleaseBundle`; Play reported the release completed. Smoke check: emulator
 play-through before the upload, then versionCode 37 on alpha.
+Released 2.0.6 (versionCode 38) on 2026-12-02, the backlog work B29-B40, the same way: `.\release.ps1` (Families
+check OK, R8 build passed with B33's emptied `proguard-rules.pro`), then `publishReleaseBundle`; Play reported the
+release on `alpha` committed. No emulator play-through of the release build this time; the stray merged worktree
+`agent-aa7223966feaff09b` was deleted. Still open: B5 (needs a decision), B41 and B42 (Nick only) in `docs/BACKLOG.md`.
 
 ## Deferred
 

@@ -16,8 +16,8 @@ android {
         applicationId "com.donuts.game"
         minSdk 26
         targetSdk 36
-        versionCode 37
-        versionName "2.0.5"
+        versionCode 38
+        versionName "2.0.6"
     }
 
     signingConfigs {

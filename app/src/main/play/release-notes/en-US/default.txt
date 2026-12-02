@@ -1,6 +1,7 @@
-Fast swipes no longer skip donuts.
-Big cascades cheer more: Hooray! Yippee! Amazing!
-Menus pause the game behind them.
-Shuffle time! has a clear banner.
-Stickers fit better on big screens.
+New bubble donut: make a chain of 6 or a ring, then tap the bubble to pop all around it.
+A slow finger shows a move when you're stuck.
+Small boards use five donut colours.
+Grown-ups can set a gentle rest reminder.
+TalkBack can read the game.
+Bigger donut box on tablets.
 Lots of small fixes.
