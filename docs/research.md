@@ -240,29 +240,21 @@ Score = fit x 2 + evidence (fit 0-5, evidence 0-5, judged on the number and stre
 
 ## 7. Before production on Play
 
-The developer must do each of the following in Play Console. No code needs to change.
+The developer must do each of the open steps below in Play Console. The code and file steps are done; the answers to type in are in `docs/play-console-answers.md`.
 
 - [ ] Keep 12 testers opted in, without a break, for 14 days in a row. Do not remove any. If all 12 were in by 2026-11-05, the earliest date is 2026-11-19 [F3].
 - [ ] Apply for production from the Dashboard. The form covers how testers were recruited, their engagement and feedback, the target audience, a modest first-year install estimate, and the changes made from testing. Use the overhaul phases as the record of changes. Expect a review of up to about seven days [F3].
 - [ ] Declare the target audience accurately, as 6-8 (and 5 & under if that fits). The child-appealing art means an adults-only declaration would likely be rejected [F1][F2].
-- [ ] Confirm the merged manifest has no AD_ID or location permission and no unapproved SDKs. Consider `tools:node="remove"` for AD_ID [F1]. Check as follows.
-
-Build the release bundle first:
+- [x] Confirm the merged manifest has no AD_ID or location permission and no unapproved SDKs [F1]. Done 2026-12-04: the release merged manifest asks only for `VIBRATE` (plus androidx.core's own signature permission, which grants nothing), with no network, AD_ID or location permission, and the release runtime libraries are AndroidX, Kotlin and the Guava stub only. The source manifest now strips AD_ID with `tools:node="remove"`, and `PrivacyPromiseTest` keeps that line there. `release.ps1` runs the check on every build; to run it alone:
 
 ```powershell
-.\release.ps1
+.\tools\families-check.ps1
 ```
 
-Then search the merged release manifest:
-
-```powershell
-Get-ChildItem app\build\intermediates -Recurse -Filter AndroidManifest.xml | Where-Object { $_.FullName -match 'merged_manifest.*release' } | Select-String -Pattern 'uses-permission'
-```
-
-- [ ] Fill in the Data safety form as "no data collected or shared". Prefs stay on the device [F5]. The answers are in `docs/parent-promise.md`.
-- [ ] Write and host a one-page privacy policy saying that nothing is collected or sent, and link it in the listing. The FTC recommends one even when no data is collected [F5][F6]. The text is ready in `docs/privacy-policy.md` (B13).
-- [ ] Complete the IARC content rating honestly: no violence, chat, purchases or ads [F2].
-- [ ] Declare "Contains ads: No" [F1].
+- [ ] Write and host a one-page privacy policy saying that nothing is collected or sent, and link it in the listing. The FTC recommends one even when no data is collected [F5][F6]. The text is ready in `docs/privacy-policy.md` (B13; its list of what stays on the phone brought up to date 2026-12-04). Hosting it on GitHub Pages and pasting the URL are Nick's steps, in `docs/play-console-answers.md` (sections 1 and "Hosting the policy").
+- [ ] Fill in the Data safety form as "no data collected or shared". Prefs stay on the device [F5]. Every answer is in `docs/play-console-answers.md` section 7.
+- [ ] Complete the IARC content rating honestly: no violence, chat, purchases or ads [F2]. The questionnaire answers are in `docs/play-console-answers.md` section 5.
+- [ ] Declare "Contains ads: No" [F1], and "No" to the advertising ID declaration: `docs/play-console-answers.md` sections 3 and 4.
 - [ ] Decide deliberately before adding anything that sends data off the device, such as cloud save, crash reports or analytics. That would bring in the amended COPPA rule's duties [F7][F8]. The guard script in #26 would enforce this.
 - [ ] Optional: Teacher Approved review happens automatically once the app is eligible. Do not count on it [F4][F12].
 

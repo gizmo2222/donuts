@@ -43,6 +43,14 @@ class PrivacyPromiseTest {
         for (p in forbidden) assertFalse("$p breaks the privacy promise", p in requested)
     }
 
+    @Test fun theSourceManifestStripsTheAdIdIfALibraryEverAddsIt() {
+        // Gradle runs unit tests from the module folder. Play Families: no advertising ID, ever.
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue("AD_ID is removed with tools:node=\"remove\"", Regex(
+            """<uses-permission\s+android:name="com\.google\.android\.gms\.permission\.AD_ID"\s+tools:node="remove"\s*/>"""
+        ).containsMatchIn(manifest))
+    }
+
     @Test fun theAppDependsOnlyOnLibrariesThatSendNothing() {
         // Gradle runs unit tests from the module folder, so build.gradle is the app module's own.
         val gradle = File("build.gradle").readText()

@@ -1,6 +1,6 @@
 # Donuts for Steven: privacy policy
 
-Last updated: 24 November 2026. This policy covers the Android game "Donuts for Steven"
+Last updated: 4 December 2026. This policy covers the Android game "Donuts for Steven"
 (package `com.donuts.game`).
 
 ## The short version
@@ -14,15 +14,21 @@ anywhere.
 To pick up where your child left off, the game saves a few things in its own private storage on the phone:
 
 - the board as it was left, and the donut counter for that game;
-- the total donuts popped, the best game on each board size, the longest chain, the number of times the
-  game was opened, and which stickers and donut friends have been earned;
-- the settings: sound, buzz, hint timing and board size, and whether the how-to-play hint was seen.
+- progress: the total donuts popped, the best game on each board size, the longest chain, the number of
+  times the game was opened, and which stickers, donut friends, toppings, seasonal looks and donut-shop
+  pieces have been earned, with the topping chosen;
+- the current picture goal ("pop 3 pink") and how full the sprinkle party meter is;
+- a tally of how long the chains were and which power-ups were made, shown only on the grown-ups page of
+  the settings;
+- the settings: sound, buzz, hint timing, board size, motion (bouncy or calm), the rest reminder, and
+  whether the how-to-play hint was seen.
 
 None of it is personal information. There is no name, photo, voice, location, contact, device identifier or
 advertising ID. Other apps cannot read it, and the developer never sees it.
 
 Uninstalling the game, or clearing its storage in the phone's settings, deletes all of it. Inside the game,
-**Reset stickers** in the settings clears the totals and the stickers (the donut friends stay).
+**Reset stickers** on the grown-ups page of the settings clears the totals and the stickers (the donut
+friends, toppings, donut shop and the tally stay).
 
 ## Phone backups
 
