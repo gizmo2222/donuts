@@ -1,20 +1,16 @@
 # Next build
 
-2.0.6 (versionCode 38) went to closed testing on 2026-12-02. One small item is queued for the next build.
+2.0.7 (versionCode 39) went to closed testing on 2026-12-05. It strips the advertising ID in the manifest, and
+nothing changes in the game. Nothing is queued for the next build.
 Ideas for later builds are ranked in `docs\research.md` and listed under Deferred in `docs\overhaul-state.md`.
 
 Add an item here as `## N. Title`, with Problem, Decided, Where and Done when, and delete it once it ships.
 
-## 1. Strip the advertising ID in the manifest
+## State on 2026-12-05 (hand-over)
 
-Problem: Play Families forbids the advertising ID in a child-only app. The release build has none today,
-but a library added later could merge `AD_ID` in without anyone noticing until review.
-
-Decided: the source manifest declares `com.google.android.gms.permission.AD_ID` with
-`tools:node="remove"`, so a merged-in AD_ID is stripped. Done on master 2026-12-04; nothing else changes in
-the app.
-
-Where: `app\src\main\AndroidManifest.xml`; `PrivacyPromiseTest` keeps the line there.
-
-Done when: the next release build is uploaded and `.\tools\families-check.ps1 -Quiet` (run by
-`release.ps1`) passes on it. The Play Console steps for production are in `docs\play-console-answers.md`.
+- The privacy policy is live at https://gizmo2222.github.io/donuts/privacy-policy.html (GitHub Pages, master /docs).
+- 2.0.7 was built with `.\release.ps1` (Families check passed) and uploaded with
+  `.\gradlew.bat publishReleaseBundle` to the closed testing track (`alpha`), rolled out to testers.
+- Still Nick's, in Play Console: everything in `docs\play-console-answers.md`, then apply for production.
+  The Google account signed in to Chrome is a Workspace account that Play Console refuses ("Service Not
+  Allowed"), so the Console steps need the browser profile of the developer account.

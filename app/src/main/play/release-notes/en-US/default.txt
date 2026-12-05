@@ -1,7 +1,2 @@
-New bubble donut: make a chain of 6 or a ring, then tap the bubble to pop all around it.
-A slow finger shows a move when you're stuck.
-Small boards use five donut colours.
-Grown-ups can set a gentle rest reminder.
-TalkBack can read the game.
-Bigger donut box on tablets.
-Lots of small fixes.
+Behind-the-scenes update to get ready for the Play store.
+Nothing changes in the game.

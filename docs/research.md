@@ -251,7 +251,7 @@ The developer must do each of the open steps below in Play Console. The code and
 .\tools\families-check.ps1
 ```
 
-- [ ] Write and host a one-page privacy policy saying that nothing is collected or sent, and link it in the listing. The FTC recommends one even when no data is collected [F5][F6]. The text is ready in `docs/privacy-policy.md` (B13; its list of what stays on the phone brought up to date 2026-12-04). Hosting it on GitHub Pages and pasting the URL are Nick's steps, in `docs/play-console-answers.md` (sections 1 and "Hosting the policy").
+- [x] Write and host a one-page privacy policy saying that nothing is collected or sent, and link it in the listing. The FTC recommends one even when no data is collected [F5][F6]. The text is ready in `docs/privacy-policy.md` (B13; its list of what stays on the phone brought up to date 2026-12-04). Hosted 2026-12-05 on GitHub Pages (master, /docs) at https://gizmo2222.github.io/donuts/privacy-policy.html; pasting the URL into Play Console is still to do, in `docs/play-console-answers.md` (sections 1 and "Hosting the policy").
 - [ ] Fill in the Data safety form as "no data collected or shared". Prefs stay on the device [F5]. Every answer is in `docs/play-console-answers.md` section 7.
 - [ ] Complete the IARC content rating honestly: no violence, chat, purchases or ads [F2]. The questionnaire answers are in `docs/play-console-answers.md` section 5.
 - [ ] Declare "Contains ads: No" [F1], and "No" to the advertising ID declaration: `docs/play-console-answers.md` sections 3 and 4.
