@@ -242,7 +242,7 @@ Score = fit x 2 + evidence (fit 0-5, evidence 0-5, judged on the number and stre
 
 The developer must do each of the open steps below in Play Console. The code and file steps are done; the answers to type in are in `docs/play-console-answers.md`.
 
-- [ ] Keep 12 testers opted in, without a break, for 14 days in a row. Do not remove any. If all 12 were in by 2026-11-05, the earliest date is 2026-11-19 [F3].
+- [ ] Keep 12 testers opted in, without a break, for 14 days in a row. Do not remove any. If all 12 were in by 2026-11-05, the earliest date is 2026-11-19 [F3]. On 2026-12-05 Console showed only 8 opted in, so the 14 days have not started (see `NEXT_BUILD.md`).
 - [ ] Apply for production from the Dashboard. The form covers how testers were recruited, their engagement and feedback, the target audience, a modest first-year install estimate, and the changes made from testing. Use the overhaul phases as the record of changes. Expect a review of up to about seven days [F3].
 - [ ] Declare the target audience accurately, as 6-8 (and 5 & under if that fits). The child-appealing art means an adults-only declaration would likely be rejected [F1][F2].
 - [x] Confirm the merged manifest has no AD_ID or location permission and no unapproved SDKs [F1]. Done 2026-12-04: the release merged manifest asks only for `VIBRATE` (plus androidx.core's own signature permission, which grants nothing), with no network, AD_ID or location permission, and the release runtime libraries are AndroidX, Kotlin and the Guava stub only. The source manifest now strips AD_ID with `tools:node="remove"`, and `PrivacyPromiseTest` keeps that line there. `release.ps1` runs the check on every build; to run it alone:
