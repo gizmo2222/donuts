@@ -44,19 +44,20 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // Settings panel layout
     internal var panelRect         = RectF()
     internal val soundRects        = Array(2) { RectF() }
+    internal val voiceRects        = Array(2) { RectF() }   // Steven's page: Voice on, off (B5)
     internal val hintRects         = Array(2) { RectF() }
     internal val buzzRects         = Array(2) { RectF() }
     internal var settingsStickersRect = RectF()
     internal val gridRects         = Array(2) { RectF() }
     internal val motionRects       = Array(2) { RectF() }   // grown-ups page: Bouncy, Calm
     internal val restRects         = Array(3) { RectF() }   // grown-ups page: rest reminder Off, 15 min, 30 min
-    internal val settingsIconRects = Array(6) { RectF() }   // picture with its word: sound, buzz, hints, size, motion, rest
+    internal val settingsIconRects = Array(7) { RectF() }   // picture with its word: sound, buzz, hints, size, motion, rest, voice
     internal var settingsResetRect = RectF()
     internal var settingsCloseRect = RectF()
 
     internal var settingsSc = 1f     // < 1 only when the full-size settings panel cannot fit the screen
 
-    // The settings panel has three pages: Steven's (sound, buzz, hints), the grown-ups gate, and
+    // The settings panel has three pages: Steven's (sound, voice, buzz, hints), the grown-ups gate, and
     // the grown-ups corner (size, New game, Reset stickers). panelRect, settingsSc and
     // settingsCloseRect always hold the shown page's values; showSettingsPage copies them in.
     internal var settingsPage      = SETTINGS_KID
@@ -359,6 +360,10 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // Sound and haptic engines
     internal val soundEngine  = SoundEngine()
     internal val hapticEngine = HapticEngine(context)
+    // The offline speech voice: GameActivity sets it in onStart and releases it in onStop; null while stopped
+    @Volatile internal var voice: Speaker? = null
+    internal val cheerGate = CheerGate()
+    internal val voiceState: VoiceState get() = voice?.state ?: VoiceState.STARTING
 
     // -----------------------------------------------------------------------
     // Typeface — Fredoka One; falls back to system bold if unavailable

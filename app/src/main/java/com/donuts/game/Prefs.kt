@@ -23,6 +23,11 @@ class Prefs(context: Context) {
         get()  = p.getBoolean("sound_enabled", true)
         set(v) { p.edit().putBoolean("sound_enabled", v).apply() }
 
+    // Voice cheers (B5): the phone's offline voice reads the combo words aloud; speaks only while Sound is on too
+    var voiceEnabled: Boolean
+        get()  = p.getBoolean("voice_enabled", true)
+        set(v) { p.edit().putBoolean("voice_enabled", v).apply() }
+
     var hapticEnabled: Boolean
         get()  = p.getBoolean("haptic_enabled", true)
         set(v) { p.edit().putBoolean("haptic_enabled", v).apply() }

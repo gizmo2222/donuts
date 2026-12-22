@@ -8,6 +8,14 @@
          merges it in, this strips it; families-check.ps1 and PrivacyPromiseTest check the result. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
 
+    <!-- The voice cheers (B5) use the phone's own speech engine; Android 11 and later hide it from
+         apps unless they name it here. This is a package-visibility query, not a permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:appCategory="game"

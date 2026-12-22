@@ -122,6 +122,12 @@ class ScreenGallery {
             shoot(v, size, "07-settings", warm = 30, step = 20L) { v.settingsOpen = true }
         }
         run {
+            // B5: a phone with no offline speech voice; the Voice row says so instead of offering On and Off
+            val v = game(size)
+            v.voice = object : Speaker { override val state = VoiceState.NO_OFFLINE_VOICE; override fun speak(line: String) {} }
+            shoot(v, size, "07b-settings-no-voice", warm = 30, step = 20L) { v.settingsOpen = true }
+        }
+        run {
             val v = game(size)
             shoot(v, size, "25-settings-gate", warm = 30, step = 20L) {
                 v.settingsOpen = true; v.showSettingsPage(SETTINGS_GATE); v.parentGate.press(v.parentGate.answer / 10)

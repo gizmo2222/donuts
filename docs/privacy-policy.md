@@ -20,11 +20,15 @@ To pick up where your child left off, the game saves a few things in its own pri
 - the current picture goal ("pop 3 pink") and how full the sprinkle party meter is;
 - a tally of how long the chains were and which power-ups were made, shown only on the grown-ups page of
   the settings;
-- the settings: sound, buzz, hint timing, board size, motion (bouncy or calm), the rest reminder, and
-  whether the how-to-play hint was seen.
+- the settings: sound, voice, buzz, hint timing, board size, motion (bouncy or calm), the rest reminder,
+  and whether the how-to-play hint was seen.
 
 None of it is personal information. There is no name, photo, voice, location, contact, device identifier or
 advertising ID. Other apps cannot read it, and the developer never sees it.
+
+The voice cheers ("Wow!", "Shuffle time!") are spoken by the phone's own speech voice. The game hands it only
+those fixed words, uses only a voice that is installed on the phone and works offline, and stays silent if
+there is none. Nothing your child says or does is recorded.
 
 Uninstalling the game, or clearing its storage in the phone's settings, deletes all of it. Inside the game,
 **Reset stickers** on the grown-ups page of the settings clears the totals and the stickers (the donut
