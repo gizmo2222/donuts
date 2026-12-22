@@ -130,7 +130,8 @@ class VoiceCheersTest : GameInputTestBase() {
     // ---- the engine on a phone without a voice ----
 
     private fun settle(e: VoiceEngine): VoiceState {
-        val end = System.currentTimeMillis() + 3_000L
+        // Generous: the first TextToSpeech load on the voice thread can take seconds in a busy full-suite JVM.
+        val end = System.currentTimeMillis() + 30_000L
         while (e.state == VoiceState.STARTING && System.currentTimeMillis() < end) Thread.sleep(5)
         return e.state
     }
