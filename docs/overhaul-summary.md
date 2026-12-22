@@ -164,6 +164,7 @@ Each line points to its section of `docs\overhaul-findings.md` or `docs\research
    screen, which ignores the portrait lock. Size S. Findings, Phase 6 device notes and Phase 7.
 5. **Voice cheers that read the words aloud** (research #1). He is an early reader; short offline clips,
    ideally in a family voice, read the combo words for him. Needs recorded clips. Size M. `docs\research.md` section 5.
+   Built 2026-12-21 (backlog B5) with the phone's offline speech voice instead, Nick's choice: no clips needed.
 6. **Praise that names what he did, and his name** (research #2). Mostly strings: a golden-donut label and an
    occasional "Great job, Steven!". Size S. `docs\research.md` section 5.
 7. **Show a grown-up moment** (research #3). A "Show someone!" card on a big sticker or a full box gives a

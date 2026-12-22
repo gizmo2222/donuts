@@ -4,7 +4,7 @@ import android.graphics.*
 import kotlin.math.*
 
 // The settings pictures: a big icon over each settings word (a speaker, a buzzing phone, a
-// bulb, a donut grid, a bouncing or resting donut and a moon), each showing its current choice, and the icons on the two
+// bulb, a donut grid, a bouncing or resting donut, a moon and a speech bubble), each showing its current choice, and the icons on the two
 // tap-twice buttons. Part of GameView: these are extension functions on it.
 
 private val OFF  = Color.rgb(195, 178, 160)   // a switched-off picture: same shape, no colour
@@ -17,6 +17,7 @@ internal const val ICON_HINTS = 2
 internal const val ICON_GRID  = 3
 internal const val ICON_MOTION = 4
 internal const val ICON_REST  = 5
+internal const val ICON_VOICE = 6
 
 /**
  * One settings row's left column: the picture, then its word underneath. [on] is the row's
@@ -32,6 +33,7 @@ internal fun GameView.drawSettingsIcon(canvas: Canvas, rect: RectF, which: Int, 
         ICON_HINTS -> drawBulbIcon(canvas, cx, cy, r, on)
         ICON_MOTION -> drawMotionIcon(canvas, cx, cy, r, on)
         ICON_REST  -> drawMoonIcon(canvas, cx, cy, r, on)
+        ICON_VOICE -> drawVoiceIcon(canvas, cx, cy, r, on)
         else       -> drawGridIcon(canvas, cx, cy, r, if (on) 3 else 4)
     }
     drawLabel(canvas, word, cx, rect.bottom - 7f * k, 16f * k, rect.width() - 4f * k, theme.textPrimary, outlined = false)
@@ -76,6 +78,32 @@ internal fun GameView.drawSpeakerIcon(canvas: Canvas, cx: Float, cy: Float, r: F
         scratchPath.rewind()
         scratchPath.moveTo(xx - d, cy - d); scratchPath.lineTo(xx + d, cy + d)
         scratchPath.moveTo(xx + d, cy - d); scratchPath.lineTo(xx - d, cy + d)
+        inkLine(canvas, scratchPath, r * 0.32f, Color.rgb(230, 60, 50))
+    }
+}
+
+/** A speech bubble: a smiling open mouth when the voice is on, a red cross in it when off. */
+internal fun GameView.drawVoiceIcon(canvas: Canvas, cx: Float, cy: Float, r: Float, on: Boolean) {
+    scratchPath.rewind()
+    scratchPath.addRoundRect(cx - r * 0.85f, cy - r * 0.72f, cx + r * 0.85f, cy + r * 0.42f, r * 0.42f, r * 0.42f, Path.Direction.CW)
+    scratchPath.moveTo(cx - r * 0.42f, cy + r * 0.3f)          // the tail, down to the left
+    scratchPath.lineTo(cx - r * 0.62f, cy + r * 0.85f)
+    scratchPath.lineTo(cx - r * 0.02f, cy + r * 0.3f)
+    scratchPath.close()
+    outlineAndFill(canvas, scratchPath, r * 0.26f, if (on) Color.rgb(120, 200, 110) else OFF)
+    if (on) {
+        // An open, smiling mouth
+        scratchPath.rewind()
+        scratchPath.moveTo(cx - r * 0.38f, cy - r * 0.26f)
+        scratchPath.quadTo(cx, cy + r * 0.38f, cx + r * 0.38f, cy - r * 0.26f)
+        scratchPath.close()
+        fillPaint.color = INK
+        canvas.drawPath(scratchPath, fillPaint)
+    } else {
+        val d = r * 0.26f; val my = cy - r * 0.15f
+        scratchPath.rewind()
+        scratchPath.moveTo(cx - d, my - d); scratchPath.lineTo(cx + d, my + d)
+        scratchPath.moveTo(cx + d, my - d); scratchPath.lineTo(cx - d, my + d)
         inkLine(canvas, scratchPath, r * 0.32f, Color.rgb(230, 60, 50))
     }
 }

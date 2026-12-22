@@ -81,7 +81,7 @@ class AccessNodesTest : GameInputTestBase() {
         openSettings(v)
         val l = labels(v)
         assertFalse(l.contains("Stickers"))
-        for (w in listOf("Sound on", "Sound off", "Buzz on", "Buzz off", "Hints on", "Hints off", "Grown-ups only", "Done"))
+        for (w in listOf("Sound on", "Sound off", "Voice on", "Voice off", "Buzz on", "Buzz off", "Hints on", "Hints off", "Grown-ups only", "Done"))
             assertTrue(w, l.contains(w))
         assertTrue(node(v, "Sound on").selected)
         assertTrue(click(v, "Sound off"))

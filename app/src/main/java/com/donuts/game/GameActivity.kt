@@ -46,6 +46,18 @@ class GameActivity : ComponentActivity() {
         gameView.saveState(outState)
     }
 
+    // The voice cheers' speech engine lives while the game is on screen: made here, let go in onStop
+    override fun onStart() {
+        super.onStart()
+        gameView.voice = VoiceEngine(this)
+    }
+
+    override fun onStop() {
+        (gameView.voice as? VoiceEngine)?.release()
+        gameView.voice = null
+        super.onStop()
+    }
+
     override fun onPause() {
         super.onPause()
         gameView.saveToPrefs()

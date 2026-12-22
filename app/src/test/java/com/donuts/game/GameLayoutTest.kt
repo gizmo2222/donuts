@@ -108,10 +108,11 @@ class GameLayoutTest {
             val all = when (page) {
                 SETTINGS_KID -> listOf(
                     "sound0" to v.soundRects[0], "sound1" to v.soundRects[1],
+                    "voice0" to v.voiceRects[0], "voice1" to v.voiceRects[1],
                     "buzz0" to v.buzzRects[0], "buzz1" to v.buzzRects[1],
                     "hint0" to v.hintRects[0], "hint1" to v.hintRects[1],
                     "grown" to v.settingsGrownRect
-                ) + (0..2).map { "icon$it" to v.settingsIconRects[it] }
+                ) + (0..2).map { "icon$it" to v.settingsIconRects[it] } + listOf("icon6" to v.settingsIconRects[ICON_VOICE])
                 SETTINGS_GATE -> v.gateKeyRects.mapIndexed { d, r -> "key$d" to r } + listOf("answer" to v.gateAnswerRect)
                 else -> listOf(
                     "grid0" to v.gridRects[0], "grid1" to v.gridRects[1],
@@ -185,9 +186,12 @@ class GameLayoutTest {
     }
 
     @Test fun eachSettingsPictureSitsLeftOfItsChoicesInTheSameRow() = forAll { n, v ->
-        val rows = listOf(v.soundRects, v.buzzRects, v.hintRects, v.gridRects, v.motionRects)
-        for ((i, choices) in rows.withIndex()) {
-            v.showSettingsPage(if (i >= ICON_GRID) SETTINGS_GROWN else SETTINGS_KID)
+        // In page order: Steven's page has Sound, Voice, Buzz, Hints; the grown-ups page Size, then Motion
+        val rows = listOf(ICON_SOUND to v.soundRects, ICON_VOICE to v.voiceRects, ICON_BUZZ to v.buzzRects,
+            ICON_HINTS to v.hintRects, ICON_GRID to v.gridRects, ICON_MOTION to v.motionRects)
+        for ((ri, row) in rows.withIndex()) {
+            val (i, choices) = row
+            v.showSettingsPage(if (i == ICON_GRID || i == ICON_MOTION) SETTINGS_GROWN else SETTINGS_KID)
             val k = v.u * v.settingsSc
             val icon = v.settingsIconRects[i]
             assertEquals("$n: icon$i width", 88f * k, icon.width(), eps)
@@ -198,7 +202,7 @@ class GameLayoutTest {
                 assertEquals("$n: row$i choice$j height", 60f * k, b.height(), eps)
                 assertEquals("$n: row$i choice$j centred on the picture", icon.centerY(), b.centerY(), eps)
             }
-            if (i in 1..2 || i == ICON_MOTION) assertEquals("$n: row gap", 12f * k, icon.top - v.settingsIconRects[i - 1].bottom, eps)
+            if (ri in 1..3 || i == ICON_MOTION) assertEquals("$n: row gap", 12f * k, icon.top - v.settingsIconRects[rows[ri - 1].first].bottom, eps)
         }
         v.showSettingsPage(SETTINGS_KID)
     }
@@ -373,7 +377,7 @@ class GameLayoutTest {
             v.settingsCloseRect, v.settingsResetRect, v.settingsStickersRect, v.stickersCloseRect,
             v.donutBoxRect, v.boxStrip.rect, v.settingsGrownRect, v.gateAnswerRect)
         rects += v.settingsPageRects + v.settingsPageClose + v.gateKeyRects
-        rects += v.soundRects + v.buzzRects + v.hintRects + v.gridRects + v.motionRects + v.stickerRects
+        rects += v.soundRects + v.voiceRects + v.buzzRects + v.hintRects + v.gridRects + v.motionRects + v.stickerRects
         return listOf(v.cellSize, v.boardLeft, v.boardTop, v.counterH, v.u, v.settingsSc) +
             rects.map { it.toShortString() }
     }

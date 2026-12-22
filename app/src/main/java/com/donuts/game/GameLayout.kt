@@ -107,7 +107,7 @@ internal fun GameView.placeSettings(page: Int, pw: Float, safeL: Float, safeT: F
     val ansH   = 60f * k      // the box the typed digits show in
     val keyH   = 58f * k; val keyGap = 10f * k
     val ph = when (page) {
-        SETTINGS_KID  -> titleH + secH * 3f + secGap * 2f + confGap + rowH + pad + closeH + pad + verH
+        SETTINGS_KID  -> titleH + secH * 4f + secGap * 3f + confGap + rowH + pad + closeH + pad + verH
         SETTINGS_GATE -> titleH + questH + ansH + keyGap * 2f + keyH * 4f + keyGap * 3f + pad + closeH + pad
         else          -> titleH + secH * 3f + secGap * 2f + confGap + rowH + promiseH + tallyH + closeH + pad + verH
     }
@@ -131,9 +131,10 @@ internal fun GameView.placeSettings(page: Int, pw: Float, safeL: Float, safeT: F
     when (page) {
         SETTINGS_KID -> {
             row(ICON_SOUND, pt + titleH, soundRects)
-            row(ICON_BUZZ, pt + titleH + secH + secGap, buzzRects)
-            row(ICON_HINTS, pt + titleH + (secH + secGap) * 2f, hintRects)
-            val gTop = pt + titleH + secH * 3f + secGap * 2f + confGap
+            row(ICON_VOICE, pt + titleH + secH + secGap, voiceRects)
+            row(ICON_BUZZ, pt + titleH + (secH + secGap) * 2f, buzzRects)
+            row(ICON_HINTS, pt + titleH + (secH + secGap) * 3f, hintRects)
+            val gTop = pt + titleH + secH * 4f + secGap * 3f + confGap
             settingsGrownRect = RectF(pl + pad, gTop, pl + pw - pad, gTop + rowH)
         }
         SETTINGS_GATE -> {

@@ -299,6 +299,17 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
             drawSettingsBtn(canvas, now, soundRects[0], onOffLabels[0], prefs.soundEnabled)
             drawSettingsBtn(canvas, now, soundRects[1], onOffLabels[1], !prefs.soundEnabled)
 
+            // Voice cheers (B5): with no offline voice on the phone the row says so instead of offering choices
+            val noVoice = VoiceLines.why(voiceState)
+            drawSettingsIcon(canvas, settingsIconRects[ICON_VOICE], ICON_VOICE, prefs.voiceEnabled && noVoice == null, "Voice")
+            if (noVoice == null) {
+                drawSettingsBtn(canvas, now, voiceRects[0], onOffLabels[0], prefs.voiceEnabled)
+                drawSettingsBtn(canvas, now, voiceRects[1], onOffLabels[1], !prefs.voiceEnabled)
+            } else {
+                val l = voiceRects[0].left; val r = voiceRects[1].right
+                drawLabel(canvas, noVoice, (l + r) / 2f, voiceRects[0].centerY() + 6f * k, 17f * k, r - l, theme.textPrimary, outlined = false)
+            }
+
             drawSettingsIcon(canvas, settingsIconRects[ICON_BUZZ], ICON_BUZZ, prefs.hapticEnabled, "Buzz")
             drawSettingsBtn(canvas, now, buzzRects[0], onOffLabels[0], prefs.hapticEnabled)
             drawSettingsBtn(canvas, now, buzzRects[1], onOffLabels[1], !prefs.hapticEnabled)

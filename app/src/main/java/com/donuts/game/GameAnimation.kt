@@ -139,6 +139,7 @@ internal fun GameView.advanceAnimation(now: Long) {
                 animPhase = AnimPhase.POPPING; animStartMs = now
                 // Floating cascade-combo label
                 addFloatLabelAt(cascadeMatches, cascadeWord(cascadeCount), Color.rgb(255, 220, 40), now)
+                say(VoiceLines.combo(cascadeCount), now)
                 if (prefs.soundEnabled)  soundEngine.playPopClear()
                 if (prefs.hapticEnabled) hapticEngine.pop()
             } else {
@@ -147,7 +148,7 @@ internal fun GameView.advanceAnimation(now: Long) {
                 animPhase      = AnimPhase.IDLE
                 // The board is still: could Steven drag a long chain now? If not for a while, nudge the refill
                 droughtDry = DroughtAssist.after(droughtDry, board.hasChainOf(DroughtAssist.LONG))
-                if (!board.hasValidMoves()) noMovesWarningMs = now
+                if (!board.hasValidMoves()) { noMovesWarningMs = now; say(VoiceLines.SHUFFLE, now) }
                 else startHeldDrag()
             }
         }
@@ -170,6 +171,16 @@ internal fun GameView.advanceAnimation(now: Long) {
             }
         }
     }
+}
+
+/**
+ * Reads [line] aloud when Voice and Sound are both on and an offline voice is ready (B5). Only posts the
+ * line to the voice's own thread, so the frame never waits on speech.
+ */
+internal fun GameView.say(line: String?, now: Long) {
+    if (line == null) return
+    val v = voice ?: return
+    if (VoiceLines.speaks(prefs.voiceEnabled, prefs.soundEnabled, v.state) && cheerGate.pass(now, line)) v.speak(line)
 }
 
 /** A floating word at the centre of [cells]. */
@@ -364,6 +375,7 @@ internal fun GameView.advanceShowSomeone(now: Long) {
     showSomeoneMs = now
     hintCells = emptyList()
     if (showSomeoneKind == SHOW_REST) return    // the rest card comes in quietly: no fanfare
+    say(VoiceLines.showSomeone(showSomeoneKind), now)
     if (prefs.soundEnabled)  soundEngine.playMilestone()
     if (prefs.hapticEnabled) hapticEngine.milestone()
 }

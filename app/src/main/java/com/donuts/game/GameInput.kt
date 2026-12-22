@@ -10,7 +10,8 @@ import kotlin.math.*
 
 // Panel hit ids: 0-5 option buttons (sound, hints, size), 10-11 buzz, 6 New game, 9 Reset stickers, 7 Done,
 // 8 outside the panel, 14 Grown-ups (Steven's page), 15 Back (the gate), 30+d keypad digit d, 40-41 Bouncy/Calm,
-// -1 the panel itself (not a button). Only the shown page's buttons can be hit.
+// 18-19 Voice on/off (only while the phone has an offline voice), -1 the panel itself (not a button).
+// Only the shown page's buttons can be hit.
 internal fun GameView.settingsHit(x: Float, y: Float): Int {
     if (!panelRect.contains(x, y)) return 8
     when (settingsPage) {
@@ -18,6 +19,10 @@ internal fun GameView.settingsHit(x: Float, y: Float): Int {
             val opts = arrayOf(soundRects[0], soundRects[1], hintRects[0], hintRects[1], buzzRects[0], buzzRects[1])
             val ids  = intArrayOf(0, 1, 2, 3, 10, 11)
             for (i in opts.indices) if (opts[i].contains(x, y)) return ids[i]
+            if (VoiceLines.why(voiceState) == null) {
+                if (voiceRects[0].contains(x, y)) return 18
+                if (voiceRects[1].contains(x, y)) return 19
+            }
             if (settingsGrownRect.contains(x, y)) return 14
             if (settingsCloseRect.contains(x, y)) return 7
         }
@@ -79,6 +84,7 @@ internal fun GameView.panelHitRect(hit: Int): RectF? {
         0 -> soundRects[0]; 1 -> soundRects[1]; 2 -> hintRects[0]; 3 -> hintRects[1]
         4 -> gridRects[0];  5 -> gridRects[1];  6 -> settingsResetRect
         9 -> settingsStickersRect; 10 -> buzzRects[0]; 11 -> buzzRects[1]
+        18 -> voiceRects[0]; 19 -> voiceRects[1]
         7 -> if (inSettings) settingsCloseRect else stickersCloseRect
         12 -> stickersTabRect; 13 -> friendsTabRect; 16 -> toppingsTabRect
         14 -> settingsGrownRect; 15 -> settingsCloseRect
@@ -102,6 +108,7 @@ internal fun GameView.handleSettingsTap(hit: Int) {
         1    -> prefs.soundEnabled = false
         10   -> { prefs.hapticEnabled = true; hapticEngine.tick() }
         11   -> prefs.hapticEnabled = false
+        18, 19 -> prefs.voiceEnabled = hit == 18
         2, 3 -> prefs.hintDelayMs = hintOptions[hit - 2]
         4, 5 -> {
             val size = gridOptions[hit - 4]

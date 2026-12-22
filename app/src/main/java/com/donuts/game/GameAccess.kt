@@ -98,6 +98,10 @@ private fun GameView.settingsNodes(out: MutableList<AccessNode>) {
     when (settingsPage) {
         SETTINGS_KID -> {
             pair(0, "Sound", soundRects, prefs.soundEnabled)
+            val noVoice = VoiceLines.why(voiceState)
+            if (noVoice == null) pair(18, "Voice", voiceRects, prefs.voiceEnabled)
+            else if (!voiceRects[0].isEmpty) out += accessNode(ACCESS_SETTINGS_BASE + 18, "Voice: $noVoice",
+                RectF(voiceRects[0].left, voiceRects[0].top, voiceRects[1].right, voiceRects[1].bottom).apply { offset(0f, dy) })
             pair(10, "Buzz", buzzRects, prefs.hapticEnabled)
             pair(2, "Hints", hintRects, prefs.hintDelayMs != 0L)
             add(14, "Grown-ups only", settingsGrownRect)
