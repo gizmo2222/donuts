@@ -14,7 +14,7 @@ object SoundCues {
 
     val cues: Map<SoundLevels.Level, Cue> = mapOf(
         SoundLevels.Level.BLIP to Cue("the donut joins the chain string and pings", "the chain string and the ping"),
-        SoundLevels.Level.BOOP to Cue("the tapped donuts wobble; a wrong gate answer shakes and flashes pink", "a white ring round the tapped donuts (drawTapCue); the gate answer flashes pink"),
+        SoundLevels.Level.BOOP to Cue("the tapped donuts wobble; a wrong gate answer shakes and gets a red cross", "a white ring round the tapped donuts (drawTapCue); the gate answer gets a red cross"),
         SoundLevels.Level.GIGGLE to Cue("a big wiggle and a giggle word", "a white ring and the giggle word"),
         SoundLevels.Level.LAND to Cue("new donuts drop in and squash", "new donuts drop into place"),
         SoundLevels.Level.SHUFFLE to Cue("the no-moves warning, then every donut shrinks and pops back", "the warning, then the donuts shrink and pop back"),

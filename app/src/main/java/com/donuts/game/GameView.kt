@@ -355,8 +355,14 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
 
     // Honour the system animator scale (0 means the user asked for no animation) and the
     // grown-ups page's Calm choice: either one gives the still, reduced-motion look
-    internal val systemReducedMotion: Boolean = UiScale.animationsOff(context)
+    internal var systemReducedMotion: Boolean = UiScale.animationsOff(context)
     internal var reducedMotion: Boolean = systemReducedMotion || prefs.calmMotion
+
+    /** Calm motion, or the phone's own "Remove animations" switch, which may have changed while the game was away. */
+    internal fun refreshMotion() {
+        systemReducedMotion = UiScale.animationsOff(context)
+        reducedMotion = systemReducedMotion || prefs.calmMotion
+    }
 
     internal val floatLabels = mutableListOf<FloatLabel>()
     internal val FLOAT_MS    = 1400L

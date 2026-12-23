@@ -53,7 +53,7 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
 
     dimScreen(canvas, eased)
 
-    canvas.save()
+    if (reducedMotion && eased < 1f) canvas.saveLayerAlpha(null, (eased * 255f).toInt()) else canvas.save()   // calm: it fades in where it stands
     canvas.translate(0f, slideY)
 
     drawPanelShell(canvas, stickerPanelRect, u, sheen = true)
@@ -276,7 +276,7 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
 
     dimScreen(canvas, eased)
 
-    canvas.save()
+    if (reducedMotion && eased < 1f) canvas.saveLayerAlpha(null, (eased * 255f).toInt()) else canvas.save()   // calm: it fades in where it stands
     canvas.translate(0f, slideY)
     // Turning a page pops the new one in from a little smaller (not under reduced motion)
     val pageT = if (settingsPageMs < 0 || reducedMotion) 1f else ((now - settingsPageMs) / PAGE_POP_MS.toFloat()).coerceIn(0f, 1f)

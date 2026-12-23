@@ -114,7 +114,7 @@ internal fun GameView.handleSettingsTap(hit: Int) {
             val size = gridOptions[hit - 4]
             if (prefs.gridSize != size) { prefs.gridSize = size; rebuildBoard() }
         }
-        40, 41 -> { prefs.calmMotion = hit == 41; reducedMotion = systemReducedMotion || prefs.calmMotion }
+        40, 41 -> { prefs.calmMotion = hit == 41; refreshMotion() }
         // a new rest time counts from now, and its card may show again
         42, 43, 44 -> { prefs.windDownMin = WindDown.OPTIONS[hit - 42]; windDownPlayedMs = 0L; windDownShown = false }
         6 -> {

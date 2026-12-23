@@ -61,6 +61,7 @@ class GameActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         awake.poke()
+        gameView.refreshMotion()
     }
 
     override fun onPause() {

@@ -128,17 +128,20 @@ internal fun GameView.drawTapCue(canvas: Canvas, now: Long) {
     }
 }
 
-/** Reduced-motion stand-in for the refusal shake: a still red ring that fades out. */
+/** Reduced-motion stand-in for the refusal shake: a still red ring that fades out, dark-edged so it shows on every donut. */
 internal fun GameView.drawRefusedCue(canvas: Canvas, now: Long) {
     if (!reducedMotion || shakeMs < 0) return
     val t = (now - shakeMs).toFloat() / SHAKE_MS
     val cell = shakeCell
     if (t >= 1f || cell == null) { shakeMs = -1L; shakeCell = null; return }
-    val a = (220f * (1f - t.coerceAtLeast(0f))).toInt().coerceIn(0, 255)
-    refusedPaint.color = Color.argb(a, 230, 70, 50)
-    refusedPaint.strokeWidth = cellSize * 0.07f
+    val fade = 1f - t.coerceAtLeast(0f)
     val cx = boardLeft + (cell.second + 0.5f) * cellSize
     val cy = boardTop + (cell.first + 0.5f) * cellSize
+    refusedPaint.color = ink((230f * fade).toInt().coerceIn(0, 255))
+    refusedPaint.strokeWidth = cellSize * 0.13f
+    canvas.drawCircle(cx, cy, cellSize * 0.46f, refusedPaint)
+    refusedPaint.color = Color.argb((240f * fade).toInt().coerceIn(0, 255), 230, 70, 50)
+    refusedPaint.strokeWidth = cellSize * 0.07f
     canvas.drawCircle(cx, cy, cellSize * 0.46f, refusedPaint)
 }
 
@@ -317,7 +320,7 @@ internal fun GameView.drawCellsInner(canvas: Canvas, now: Long) {
  */
 internal fun GameView.drawGoldenOverlay(canvas: Canvas, cx: Float, cy: Float, r: Float, now: Long) {
     // Slow spin: one full rotation every 2400 ms
-    val spinAngle = (stillness.idle(now) % 2400L) / 2400f * 360f
+    val spinAngle = if (reducedMotion) 0f else (stillness.idle(now) % 2400L) / 2400f * 360f
     strokePaint.color = Color.argb(200, 255, 210, 30)
     strokePaint.strokeWidth = r * 0.13f
     canvas.save()

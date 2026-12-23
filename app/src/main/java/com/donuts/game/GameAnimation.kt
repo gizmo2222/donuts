@@ -223,8 +223,8 @@ internal fun GameView.easeOutQuint(t: Float): Float {
 }
 
 /** How far each panel sits below its open place; touch and drawing must use the same value. */
-internal fun GameView.settingsSlideY(): Float = panelRect.height() * (1f - easeOutQuint(settingsAnim))
-internal fun GameView.stickersSlideY(): Float = stickerPanelRect.height() * (1f - easeOutQuint(stickersAnim))
+internal fun GameView.settingsSlideY(): Float = if (reducedMotion) 0f else panelRect.height() * (1f - easeOutQuint(settingsAnim))
+internal fun GameView.stickersSlideY(): Float = if (reducedMotion) 0f else stickerPanelRect.height() * (1f - easeOutQuint(stickersAnim))
 
 // -----------------------------------------------------------------------
 // Counter count-up
@@ -309,19 +309,14 @@ internal fun GameView.startCelebration(now: Long, label: String,
 /** Confetti for [look]: two cannons at the board's bottom corners, one fountain in the middle, or a fluttering rain. */
 internal fun GameView.spawnParticles(look: CelebrationLook = CelebrationMix.CLASSIC) {
     particles.clear()
+    if (reducedMotion) { spawnStillConfetti(look); return }
     val rnd = fxRandom
-    val n  = if (reducedMotion) 24 else 140
     val bL = boardLeft + cellSize * 0.3f
     val bR = boardLeft + board.cols * cellSize - cellSize * 0.3f
     val bB = boardTop + board.rows * cellSize
-    val types = DonutType.values()
-    for (i in 0 until n) {
-        val color = when {
-            look.golden -> GameTheme.goldColors[i % GameTheme.goldColors.size]
-            i % 4 == 0  -> SPRINKLE_COLORS[i % 6]
-            else        -> types[i % 6].glazeColor
-        }
-        val radius   = (rnd.nextDouble() * cellSize * 0.07 + cellSize * 0.05).toFloat()
+    for (i in 0 until 140) {
+        val color    = confettiColor(look, i)
+        val radius   = confettiRadius()
         val rotSpeed = (rnd.nextDouble() * 10.0 - 5.0).toFloat()
         val ring     = i % 3 == 0
         when (look.style) {
@@ -347,6 +342,28 @@ internal fun GameView.spawnParticles(look: CelebrationLook = CelebrationMix.CLAS
         }
     }
 }
+
+/** Reduced motion's confetti: a few pieces lying still all over the board, which only fade. */
+private fun GameView.spawnStillConfetti(look: CelebrationLook) {
+    val across = 6; val down = 4
+    val w = board.cols * cellSize / across
+    val h = board.rows * cellSize / down
+    for (i in 0 until across * down) {
+        particles.add(Particle(
+            x = boardLeft + (i % across + 0.2f + fxRandom.nextFloat() * 0.6f) * w,
+            y = boardTop + (i / across + 0.2f + fxRandom.nextFloat() * 0.6f) * h,
+            vx = 0f, vy = 0f, color = confettiColor(look, i), radius = confettiRadius(), rotSpeed = 0f,
+            ring = i % 3 == 0, rot = fxRandom.nextFloat() * 360f))
+    }
+}
+
+private fun GameView.confettiColor(look: CelebrationLook, i: Int): Int = when {
+    look.golden -> GameTheme.goldColors[i % GameTheme.goldColors.size]
+    i % 4 == 0  -> SPRINKLE_COLORS[i % 6]
+    else        -> DonutType.values()[i % 6].glazeColor
+}
+
+private fun GameView.confettiRadius(): Float = (fxRandom.nextDouble() * cellSize * 0.07 + cellSize * 0.05).toFloat()
 
 internal fun GameView.easeOutBack(t: Float): Float {
     val c1 = 1.70158f; val c3 = c1 + 1f; val x = t - 1f

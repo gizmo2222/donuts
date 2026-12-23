@@ -13,7 +13,7 @@ internal fun GameView.drawCelebration(canvas: Canvas, now: Long) {
     // Confetti physics, in place and time-based: correct at any frame rate, no allocations
     val k       = ((now - physicsMs).coerceIn(0L, 100L)) / 16.667f     // frames' worth of time since last step
     physicsMs   = now
-    val gravity = cellSize * 0.005f                                       // per frame-equivalent
+    val gravity = if (reducedMotion) 0f else cellSize * 0.005f            // per frame-equivalent
     val alpha   = ((1f - (elapsed / CELEBRATE_MS)) * 255).toInt().coerceIn(0, 255)
     val iter = particles.iterator()
     while (iter.hasNext()) {

@@ -10,8 +10,10 @@ import kotlin.math.*
 
 /** How long a settings page takes to pop in after a turn. */
 internal const val PAGE_POP_MS = 180L
-/** How long the answer box shakes (or flashes red, under reduced motion) after a wrong answer. */
+/** How long the answer box shakes after a wrong answer; its red edge and cross stay until the next digit. */
 internal const val GATE_WRONG_MS = 420L
+/** The edge and cross of a wrong answer: over 5:1 on the panel's cream. */
+internal val GATE_WRONG_RED = Color.rgb(176, 30, 30)
 
 /** Steven's page: a wide button with a padlock that leads to the gate. */
 internal fun GameView.drawGrownUpsButton(canvas: Canvas, now: Long) {
@@ -39,14 +41,17 @@ internal fun GameView.drawGatePage(canvas: Canvas, now: Long) {
     val qTop = gateAnswerRect.top - 48f * k
     drawLabel(canvas, parentGate.question, pl + pw / 2f, qTop + 30f * k, 21f * k, pw - 32f * k, theme.textPrimary, outlined = false)
 
-    // The answer box: two slots; a wrong answer flashes it pink and shakes it (no shake under reduced motion)
+    // The answer box: two slots. A wrong answer shakes it (not under reduced motion), and a red edge and a cross
+    // stay until the next digit, so nobody has to catch a flash to know.
+    val wrong = gateWrongMs >= 0 && parentGate.entry.isEmpty()
     val wrongT = if (gateWrongMs < 0) 1f else ((now - gateWrongMs) / GATE_WRONG_MS.toFloat()).coerceIn(0f, 1f)
     val shake = if (wrongT < 1f && !reducedMotion) sin(wrongT * PI.toFloat() * 6f) * (1f - wrongT) * 10f * k else 0f
     val a = gateAnswerRect
     canvas.save(); canvas.translate(shake, 0f)
-    fillPaint.color = ink(210)
-    canvas.drawRoundRect(scratchRectF.apply { set(a.left - 3f * k, a.top - 3f * k, a.right + 3f * k, a.bottom + 3f * k) }, 14f * k, 14f * k, fillPaint)
-    fillPaint.color = if (wrongT < 1f) Color.rgb(255, 210, 200) else Color.WHITE
+    val edge = (if (wrong) 5f else 3f) * k
+    fillPaint.color = if (wrong) GATE_WRONG_RED else ink(210)
+    canvas.drawRoundRect(scratchRectF.apply { set(a.left - edge, a.top - edge, a.right + edge, a.bottom + edge) }, 14f * k, 14f * k, fillPaint)
+    fillPaint.color = if (wrong) Color.rgb(255, 225, 218) else Color.WHITE
     canvas.drawRoundRect(a, 12f * k, 12f * k, fillPaint)
     val slotW = a.width() / 2f
     for (i in 0..1) {
@@ -59,9 +64,23 @@ internal fun GameView.drawGatePage(canvas: Canvas, now: Long) {
             strokePaint.alpha = 255
         }
     }
+    if (wrong) drawWrongMark(canvas, a.right + 36f * k, a.centerY(), 16f * k)
     canvas.restore()
 
     for (d in 0..9) drawSettingsBtn(canvas, now, gateKeyRects[d], d.toString(), selected = false, textSp = 28f)
+}
+
+/** A white cross on a red disc: the answer beside it was wrong. */
+private fun GameView.drawWrongMark(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+    fillPaint.color = ink()
+    canvas.drawCircle(cx, cy, r * 1.16f, fillPaint)
+    fillPaint.color = GATE_WRONG_RED
+    canvas.drawCircle(cx, cy, r, fillPaint)
+    val d = r * 0.42f
+    strokePaint.color = Color.WHITE
+    strokePaint.strokeWidth = r * 0.3f
+    canvas.drawLine(cx - d, cy - d, cx + d, cy + d, strokePaint)
+    canvas.drawLine(cx + d, cy - d, cx - d, cy + d, strokePaint)
 }
 
 /** The grown-ups page's promise: what this game never does. Small, calm, two lines. */

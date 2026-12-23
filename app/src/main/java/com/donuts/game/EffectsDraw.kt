@@ -29,7 +29,7 @@ internal fun GameView.drawFloatLabels(canvas: Canvas, now: Long) {
         val t = ((now - fl.startMs).toFloat() / FLOAT_MS).coerceIn(0f, 1f)
         if (t >= 1f) { iter.remove(); continue }
         val alpha = if (t > 0.6f) ((1f - (t - 0.6f) / 0.4f) * 255).toInt().coerceIn(0, 255) else 255
-        val rise  = cellSize * 1.8f * t
+        val rise  = if (reducedMotion) 0f else cellSize * 1.8f * t      // calm: the word stays put and only fades
         val scale = if (reducedMotion) 1f else if (t < 0.12f) (t / 0.12f) * 1.3f else 1.3f - (t - 0.12f) * 0.3f
         val sz    = 28f * u * scale
         textOutlinePaint.textSize      = sz
@@ -321,9 +321,11 @@ internal fun GameView.drawPowerUpFx(canvas: Canvas, now: Long) {
     val lead    = PopTiming.leadMs(fx.kind)
     val since   = (now - animStartMs - lead).toFloat()
     if (since < 0f) return
-    val cells   = since / PopTiming.STEP_MS            // how many cells the wave has travelled
+    val gone    = since / PopTiming.STEP_MS            // how many cells the wave has travelled
     val reach   = maxOf(board.rows, board.cols).toFloat() + 1f
-    val fade    = (1f - cells / (reach + 1f)).coerceIn(0f, 1f)
+    val fade    = (1f - gone / (reach + 1f)).coerceIn(0f, 1f)
+    // Reduced motion: the same shape, standing still at one size while it fades
+    val cells   = if (!reducedMotion) gone else if (fx.kind == PowerUp.COLOR_BURST) 3f else 1.6f
     val light   = Color.argb(255,
         (Color.red(fx.color) + 255) / 2, (Color.green(fx.color) + 255) / 2, (Color.blue(fx.color) + 255) / 2)
     fun ring(radius: Float, width: Float, alpha: Float, color: Int) {
@@ -367,7 +369,17 @@ internal fun GameView.drawPowerUpFx(canvas: Canvas, now: Long) {
                 canvas.drawArc(cx - sr, cy - sr, cx + sr, cy + sr, 200f, 60f, false, strokePaint)
             }
         }
-        PowerUp.ROW_BLAST -> {
+        PowerUp.ROW_BLAST -> if (reducedMotion) {
+            // The whole row marked at once, with the pops showing through
+            val h = cellSize * 0.30f
+            val left = boardLeft + cellSize * 0.12f
+            val right = boardLeft + (board.cols - 0.12f) * cellSize
+            strokePaint.strokeWidth = cellSize * 0.08f
+            strokePaint.color = Color.rgb(40, 20, 30)
+            canvas.drawRoundRect(left, cy - h, right, cy + h, h, h, strokePaint)
+            fillPaint.color = Color.argb(115, Color.red(fx.color), Color.green(fx.color), Color.blue(fx.color))
+            canvas.drawRoundRect(left, cy - h, right, cy + h, h, h, fillPaint)
+        } else {
             val head = cells * cellSize + cellSize * 0.5f
             val tail = cellSize * 1.8f
             val h    = cellSize * 0.30f
