@@ -1,6 +1,7 @@
 package com.donuts.game
 
 import android.graphics.RectF
+import android.view.MotionEvent
 import androidx.core.view.ViewCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -348,8 +349,28 @@ class GameLayoutTest {
     @Test @Config(sdk = [28])
     fun backSwipeIsNotExcludedBelowApi29() = checkExclusion(expected = false)
 
-    private fun checkExclusion(expected: Boolean) {
+    @Test @Config(sdk = [29])
+    fun onATabletTheStripsAreStillOnly200DpTall() = checkExclusion(expected = true, w = 1600, h = 2560)
+
+    @Test @Config(sdk = [34])
+    fun theBackSwipeStripsFollowTheFingerAndStayBesideTheBoard() {
         val v = TestViews.gameView(1080, 2400, 6)
+        val boardBottom = v.boardTop + v.cellSize * v.board.rows
+        val tall = ViewCompat.getSystemGestureExclusionRects(v)[0].height()
+        for (row in listOf(0, 3, 5)) {
+            val y = v.boardTop + (row + 0.5f) * v.cellSize
+            TestViews.touch(v, MotionEvent.ACTION_DOWN, 4f, y)
+            for (r in ViewCompat.getSystemGestureExclusionRects(v)) {
+                assertTrue("row $row is covered by $r", y >= r.top && y <= r.bottom)
+                assertTrue("$r stays beside the board", r.top >= v.boardTop - 1f && r.bottom <= boardBottom + 1f)
+                assertEquals("the system honours only 200 dp a side", tall, r.height())
+            }
+            TestViews.touch(v, MotionEvent.ACTION_UP, 4f, y)
+        }
+    }
+
+    private fun checkExclusion(expected: Boolean, w: Int = 1080, h: Int = 2400) {
+        val v = TestViews.gameView(w, h, 6)
         val rects = ViewCompat.getSystemGestureExclusionRects(v)
         if (!expected) { assertTrue(rects.isEmpty()); return }
         assertEquals(2, rects.size)
@@ -365,7 +386,8 @@ class GameLayoutTest {
         }
         assertEquals(left.top, right.top)
         assertEquals(left.bottom, right.bottom)
-        assertTrue("tall strip capped at 200dp", left.height() <= (200f * v.u).toInt() + 1)
+        val density = v.resources.displayMetrics.density
+        assertTrue("tall strip capped at 200 real dp", left.height() <= (200f * density).toInt() + 1)
         // vertically centred on the board
         val mid = (left.top + left.bottom) / 2f
         assertTrue(abs(mid - (v.boardTop + v.cellSize * v.board.cols / 2f)) < 2f)

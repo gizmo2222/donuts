@@ -190,7 +190,12 @@ internal fun GameView.handleMove(x: Float, y: Float) {
     val u = cellU(x); val v = cellV(y)
     val (au, av, moved) = HitZone.aim(u, v, aimAnchorU, aimAnchorV, aimU, aimV)
     if (moved) { aimU = au; aimV = av; aimAnchorU = u; aimAnchorV = v }
-    val end = dragChain.lastOrNull() ?: return
+    val end = dragChain.lastOrNull()
+    if (end == null) {
+        // The finger landed beside the board, or slid off a button: the first cell it reaches starts the chain
+        if (inBounds(cellRow(y), cellCol(x))) handleDown(x, y)
+        return
+    }
     // Forgiving zones: the cell aimed at from the chain's end, not just the square under the finger
     val cell = HitZone.target(u, v, end.first, end.second, board.rows, board.cols, aimU, aimV,
         HitZone.diagWeight(board.cols)) ?: return
@@ -365,74 +370,156 @@ internal fun GameView.resumeLift(x: Float, y: Float): Boolean {
     return true
 }
 
+/** The HUD button at a point: 1 the star (stickers), 2 the gear (settings), 0 neither. */
+internal fun GameView.hudHit(x: Float, y: Float): Int = when {
+    stickersBtnRect.contains(x, y) -> 1
+    settingsBtnRect.contains(x, y) -> 2
+    else -> 0
+}
+
+/** What the playing finger holds, for [ChainPointer.yields]: its chain's length, 1 for one cell or a button, 0 nothing. */
+private fun GameView.ownerHolds(): Int = when {
+    liftMs < 0 && dragChain.isNotEmpty() -> dragChain.size
+    fingerHeld && inBounds(cellRow(heldY), cellCol(heldX)) -> 1
+    hudDownHit != 0 || (panelDownHit >= 0 && panelDownHit != 8) -> 1      // 8 is the dimmed area beside a panel
+    else -> 0
+}
+
+/** Another finger takes over: drop what the first one held, without the refused boop. A lifted chain keeps waiting. */
+private fun GameView.letGo() {
+    if (liftMs < 0) { dragChain.clear(); chainPings.clear(); chainLooped = false }
+    fingerHeld = false; hudDownHit = 0; panelDownHit = -2
+}
+
+/** A finger that landed while another rested on the glass starts to drag on the board: from here on it plays. */
+private fun GameView.takeOverByDrag(event: MotionEvent, now: Long) {
+    if (!chainPointer.yields(ownerHolds(), true, now)) return
+    for (i in 0 until event.pointerCount) {
+        val id = event.getPointerId(i)
+        if (id == chainPointer.activeId) continue
+        val x = event.getX(i); val y = event.getY(i)
+        val from = chainPointer.waits(id, x, y, touchSlop) ?: continue
+        if (!inBounds(cellRow(y), cellCol(x))) continue
+        letGo()
+        chainPointer.onDown(id, from.first, from.second, now)
+        if (animPhase == AnimPhase.IDLE) handleDown(from.first, from.second)
+        return
+    }
+}
+
+/** A touch while a panel is open: press on the way down, act when the finger lifts over the same button. */
+private fun GameView.touchPanel(action: Int, x: Float, py: Float) {
+    val inSettings = settingsOpen || settingsAnim > 0f
+    val y = LayoutMath.panelLocalY(py, if (inSettings) settingsSlideY() else stickersSlideY())
+    val hit = if (inSettings) settingsHit(x, y) else stickersHit(x, y)
+    when (action) {
+        MotionEvent.ACTION_DOWN -> {
+            panelDownHit = hit
+            panelHitRect(hit)?.let { optPressRect = it; optPressMs = SystemClock.elapsedRealtime() }
+        }
+        MotionEvent.ACTION_UP -> {
+            if (hit != -1 && hit == panelDownHit) {
+                if (inSettings) handleSettingsTap(hit) else handleStickersTap(hit)
+            }
+            panelDownHit = -2
+        }
+        MotionEvent.ACTION_CANCEL -> panelDownHit = -2
+    }
+}
+
+/**
+ * The star and the gear: press on the way down, open when the finger lifts over the same button. Sliding off lets
+ * go, and the finger may then play on the board. True when the touch was theirs.
+ */
+private fun GameView.touchHud(action: Int, x: Float, y: Float, now: Long): Boolean {
+    if (action == MotionEvent.ACTION_DOWN) {
+        hudDownHit = hudHit(x, y)
+        if (hudDownHit == 1) stickersPressMs = now
+        if (hudDownHit == 2) settingsPressMs = now
+        return hudDownHit != 0
+    }
+    if (hudDownHit == 0) return false
+    val held = hudDownHit
+    val over = hudHit(x, y) == held
+    if (action != MotionEvent.ACTION_MOVE || !over) hudDownHit = 0
+    if (action == MotionEvent.ACTION_UP && over) {
+        if (held == 1) stickersOpen = true else { showSettingsPage(SETTINGS_KID); settingsOpen = true }
+    }
+    return over || action != MotionEvent.ACTION_MOVE
+}
+
+/** The system took the touch away. If it began at the screen edge beside the board, that was its Back swipe. */
+private fun GameView.noteStrayBack(now: Long) {
+    val edge = 48f * resources.displayMetrics.density
+    val x = chainPointer.landX; val y = chainPointer.landY
+    val beside = x < edge || x > surfaceW - edge
+    if (beside && y >= boardTop && y <= boardTop + cellSize * board.rows) strayBack.cancelled(now)
+}
+
 /** Every touch on the game screen: finger ownership, the open panel, the HUD buttons, a held finger, then the board. */
 internal fun GameView.handleTouch(event: MotionEvent): Boolean {
     val act = event.actionMasked
     if (act != MotionEvent.ACTION_DOWN && act != MotionEvent.ACTION_MOVE &&
         act != MotionEvent.ACTION_UP && act != MotionEvent.ACTION_CANCEL &&
         act != MotionEvent.ACTION_POINTER_DOWN && act != MotionEvent.ACTION_POINTER_UP) return true
+    val now = SystemClock.elapsedRealtime()
 
-    // One finger owns the touch: later fingers are ignored, and lifting the owner releases.
     if (showSomeoneMs >= 0) {
-        // The card swallows every touch; a tap after the guard closes it
-        val now = SystemClock.elapsedRealtime()
-        if (act == MotionEvent.ACTION_DOWN && now - showSomeoneMs >= SHOW_CARD_GUARD_MS) closeShowSomeone(now)
+        // The card swallows every touch; a tap after the guard closes it, also with a thumb resting on the glass
+        val down = act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN
+        if (down && now - showSomeoneMs >= SHOW_CARD_GUARD_MS) closeShowSomeone(now)
+        if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) chainPointer.reset()
         return true
     }
+
+    // One finger plays: a later one is ignored while the first holds a chain, and takes over from one that only rests.
+    val panel = settingsOpen || settingsAnim > 0f || stickersOpen || stickersAnim > 0f
     var action = act
-    if (act == MotionEvent.ACTION_DOWN) chainPointer.onDown(event.getPointerId(0))
-    if (act == MotionEvent.ACTION_POINTER_DOWN) return true   // extra fingers are ignored; the first owns the chain
-    if (act == MotionEvent.ACTION_POINTER_UP) {
-        if (!chainPointer.onPointerUp(event.getPointerId(event.actionIndex))) return true
-        action = MotionEvent.ACTION_UP
-    } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-        if (chainPointer.activeId == ChainPointer.NONE) return true
+    when (act) {
+        MotionEvent.ACTION_DOWN -> chainPointer.onDown(event.getPointerId(0), event.getX(0), event.getY(0), now)
+        MotionEvent.ACTION_POINTER_DOWN -> {
+            val i = event.actionIndex
+            val id = event.getPointerId(i)
+            val x = event.getX(i); val y = event.getY(i)
+            val holds = ownerHolds()
+            val meant = holds == 0 || panel || hudHit(x, y) != 0 || inBounds(cellRow(y), cellCol(x))
+            if (!meant || !chainPointer.yields(holds, false, now)) {
+                chainPointer.waits(id, x, y, touchSlop)      // remember where it rests
+                return true
+            }
+            letGo()
+            chainPointer.onDown(id, x, y, now)
+            action = MotionEvent.ACTION_DOWN
+        }
+        MotionEvent.ACTION_POINTER_UP -> {
+            if (!chainPointer.onPointerUp(event.getPointerId(event.actionIndex))) return true
+            // The system flags a palm it has recognised: that lift is no tap
+            action = if (event.flags and MotionEvent.FLAG_CANCELED != 0) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP
+        }
+        MotionEvent.ACTION_MOVE -> {
+            if (!panel && liftMs < 0) takeOverByDrag(event, now)
+            if (chainPointer.activeId == ChainPointer.NONE) return true
+        }
+        else -> if (chainPointer.activeId == ChainPointer.NONE) return true
     }
     val pi = event.findPointerIndex(chainPointer.activeId).let { if (it < 0) event.actionIndex else it }
     val px = event.getX(pi); val py = event.getY(pi)
+    if (act == MotionEvent.ACTION_MOVE) chainPointer.onMove(px, py, now, touchSlop)
     if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) chainPointer.reset()
 
     // A lifted chain still waiting: this finger may take it back (or it is released first)
     if (action == MotionEvent.ACTION_DOWN && resumeLift(px, py)) return true
 
-    // When settings or stickers is open or animating, consume touch
-    if (settingsOpen || settingsAnim > 0f || stickersOpen || stickersAnim > 0f) {
-        // Buttons press in on finger-down and act on finger-up over the same button,
-        // so a finger sliding off a button cancels it, like any other button.
-        val inSettings = settingsOpen || settingsAnim > 0f
-        val slideY = if (inSettings) settingsSlideY() else stickersSlideY()
-        val x = px; val y = LayoutMath.panelLocalY(py, slideY)
-        val hit = if (inSettings) settingsHit(x, y) else stickersHit(x, y)
-        when (action) {
-            MotionEvent.ACTION_DOWN -> {
-                panelDownHit = hit
-                panelHitRect(hit)?.let { optPressRect = it; optPressMs = SystemClock.elapsedRealtime() }
-            }
-            MotionEvent.ACTION_UP -> {
-                if (hit != -1 && hit == panelDownHit) {
-                    if (inSettings) handleSettingsTap(hit) else handleStickersTap(hit)
-                }
-                panelDownHit = -2
-            }
-            MotionEvent.ACTION_CANCEL -> panelDownHit = -2
-        }
-        return true
-    }
-
-    if (action == MotionEvent.ACTION_DOWN) {
-        val now = SystemClock.elapsedRealtime()
-        if (stickersBtnRect.contains(px, py)) { stickersPressMs = now; stickersOpen = true; return true }
-        if (settingsBtnRect.contains(px, py)) { settingsPressMs = now; showSettingsPage(SETTINGS_KID); settingsOpen = true; return true }
-    }
+    if (panel) { touchPanel(action, px, py); return true }
+    if (action == MotionEvent.ACTION_CANCEL) noteStrayBack(now)
+    if (touchHud(action, px, py, now)) return true
+    if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) followEdge(py)
 
     // Board still popping or dropping: hold the finger instead of dropping it, so a
     // drag started early begins the moment the pieces land (see startHeldDrag).
     if (animPhase != AnimPhase.IDLE) {
-        when (action) {
-            MotionEvent.ACTION_DOWN -> { fingerHeld = true; heldX = px; heldY = py }
-            MotionEvent.ACTION_MOVE -> if (fingerHeld) { heldX = px; heldY = py }
-            else -> fingerHeld = false
-        }
+        fingerHeld = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
+        if (fingerHeld) { heldX = px; heldY = py }
         return true
     }
 
@@ -441,10 +528,9 @@ internal fun GameView.handleTouch(event: MotionEvent): Boolean {
         MotionEvent.ACTION_MOVE   -> {
             if (liftMs >= 0) return true    // no finger owns a waiting chain; a stray move must not grow it
             startHeldDrag()
+            if (!chainPointer.dragging) return true    // a tap that rolls a little is not a drag
             // A fast swipe batches several samples into one event; feed the real ones in order.
-            if (act == MotionEvent.ACTION_MOVE) {
-                for (h in 0 until event.historySize) handleMove(event.getHistoricalX(pi, h), event.getHistoricalY(pi, h))
-            }
+            for (h in 0 until event.historySize) handleMove(event.getHistoricalX(pi, h), event.getHistoricalY(pi, h))
             handleMove(px, py)
         }
         MotionEvent.ACTION_UP     -> { fingerHeld = false; beginLift() }
@@ -472,5 +558,5 @@ internal fun GameView.onBackPressed(): Boolean {
     if (showSomeoneMs >= 0) { closeShowSomeone(SystemClock.elapsedRealtime()); return true }
     if (settingsOpen) { closeSettings(); return true }
     if (stickersOpen) { stickersOpen = false; return true }
-    return false
+    return strayBack.drops(SystemClock.elapsedRealtime())   // a chain that turned into the Back swipe
 }

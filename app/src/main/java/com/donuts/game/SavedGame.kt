@@ -129,7 +129,7 @@ internal fun GameView.clearMotion() {
     animPhase = AnimPhase.IDLE
     popCells.clear(); dropCells.clear(); dropColMask.clear(); powerFx = null
     cascadeCount = 0; isCascade = false
-    dragChain.clear(); chainLooped = false; fingerHeld = false; liftMs = -1L
+    dragChain.clear(); chainLooped = false; fingerHeld = false; liftMs = -1L; hudDownHit = 0
     hintCells = emptyList()
     palReaction = PalReaction.NONE; palReactMs = -1L
 }

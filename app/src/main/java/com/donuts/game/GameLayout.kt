@@ -231,13 +231,23 @@ internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Flo
     stickersCloseRect = RectF(spL + spPad, closeRowY, spL + spW - spPad, stickerPanelRect.bottom - spPad)
 }
 
-/** Keeps the system back swipe off the screen edges beside the board, so a chain can start there. */
-internal fun GameView.excludeBackSwipe(boardPx: Float) {
+/**
+ * Keeps the system back swipe off the screen edges beside the board, so a chain can start there. The system honours
+ * at most 200 dp a side, so the strips follow the finger ([aroundY]); before the first touch they sit mid-board.
+ */
+internal fun GameView.excludeBackSwipe(boardPx: Float, aroundY: Float = boardTop + boardPx / 2f) {
+    edgeY = aroundY
     val strip = (24f * u).roundToInt()
-    val tall  = min(boardPx, 200f * u)
-    val top   = (boardTop + (boardPx - tall) / 2f).roundToInt()
+    val tall  = min(boardPx, 200f * resources.displayMetrics.density)
+    // Without the max, float rounding could put the upper bound under the lower one
+    val top   = (aroundY - tall / 2f).coerceIn(boardTop, max(boardTop, boardTop + boardPx - tall)).roundToInt()
     val bottom = top + tall.roundToInt()
     ViewCompat.setSystemGestureExclusionRects(this, listOf(
         Rect(0, top, strip, bottom),
         Rect(surfaceW - strip, top, surfaceW, bottom)))
+}
+
+/** The finger is at [y]: move the back-swipe strips along once it has gone a little way. */
+internal fun GameView.followEdge(y: Float) {
+    if (abs(y - edgeY) >= 24f * u) excludeBackSwipe(cellSize * board.rows, y)
 }

@@ -84,13 +84,13 @@ abstract class GameInputTestBase {
         assertEquals(1f, v.stickersAnim, 0f)
     }
 
-    protected fun pointers(action: Int, index: Int, vararg pts: Triple<Int, Float, Float>): MotionEvent {
+    protected fun pointers(action: Int, index: Int, vararg pts: Triple<Int, Float, Float>, flags: Int = 0): MotionEvent {
         val props = Array(pts.size) { MotionEvent.PointerProperties().apply { id = pts[it].first; toolType = MotionEvent.TOOL_TYPE_FINGER } }
         val coords = Array(pts.size) { MotionEvent.PointerCoords().apply { x = pts[it].second; y = pts[it].third } }
         val t = TestViews.now()
         val a = if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP)
             action or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT) else action
-        return MotionEvent.obtain(t, t, a, pts.size, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
+        return MotionEvent.obtain(t, t, a, pts.size, props, coords, 0, 0, 1f, 1f, 0, 0, 0, flags)
     }
 
     protected fun send(v: GameView, e: MotionEvent) { try { v.onTouchEvent(e) } finally { e.recycle() }; TestViews.settleLift(v) }

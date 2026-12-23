@@ -168,6 +168,10 @@ class GameInputMoreTest : GameInputTestBase() {
         send(v, pointers(MotionEvent.ACTION_POINTER_UP, 0, Triple(0, x0, y0), Triple(1, x5, y5)))
         send(v, pointers(MOVE, 0, Triple(1, x5, y5)))
         assertEquals(ChainPointer.NONE, v.chainPointer.activeId)
+        // ... until it starts to drag
+        send(v, pointers(MOVE, 0, Triple(1, x5 - v.touchSlop - 1f, y5)))
+        assertEquals(1, v.chainPointer.activeId)
+        assertEquals(5 to 5, v.dragChain.first())
     }
 
     @Test
@@ -178,15 +182,18 @@ class GameInputMoreTest : GameInputTestBase() {
     }
 
     @Test
-    fun aMoveWithNoOwnerStillDrawsButALiftWithNoOwnerIsIgnored() {
+    fun aFingerNobodyOwnsDrawsOnceItDragsAndItsLiftAloneDoesNothing() {
         val v = planted()
         at(v, DOWN, 0, 0)
-        v.chainPointer.reset()
-        at(v, MOVE, 0, 1)
-        assertEquals(2, v.dragChain.size)
+        v.chainPointer.reset(); v.dragChain.clear()
+        at(v, MOVE, 0, 1)                              // first seen here: that is where it rests
+        assertTrue(v.dragChain.isEmpty())
         at(v, MOVE, 0, 2)
+        assertEquals(listOf(0 to 1, 0 to 2), v.dragChain.toList())
+        v.chainPointer.reset()
         at(v, UP, 0, 2)
         assertEquals(AnimPhase.IDLE, v.animPhase)
+        assertEquals(-1L, v.liftMs)
     }
 
     @Test
@@ -255,14 +262,22 @@ class GameInputMoreTest : GameInputTestBase() {
     }
 
     @Test
-    fun theStarAndGearOpenOnTheFingerDownAndAnswerTrue() {
+    fun theStarAndGearPressOnTheWayDownAndOpenWhenTheFingerLifts() {
         val v = planted()
         assertTrue(TestViews.touchRaw(v, DOWN, v.settingsBtnRect.centerX(), v.settingsBtnRect.centerY()))
+        assertFalse(v.settingsOpen)
+        assertEquals("the gear dips at once", TestViews.now(), v.settingsPressMs)
+        assertTrue(TestViews.touchRaw(v, UP, v.settingsBtnRect.centerX(), v.settingsBtnRect.centerY()))
         assertTrue(v.settingsOpen)
+        assertFalse(v.stickersOpen)
 
         val w = planted()
         assertTrue(TestViews.touchRaw(w, DOWN, w.stickersBtnRect.centerX(), w.stickersBtnRect.centerY()))
+        assertFalse(w.stickersOpen)
+        assertEquals("the star dips at once", TestViews.now(), w.stickersPressMs)
+        assertTrue(TestViews.touchRaw(w, UP, w.stickersBtnRect.centerX(), w.stickersBtnRect.centerY()))
         assertTrue(w.stickersOpen)
+        assertFalse(w.settingsOpen)
     }
 
     @Test

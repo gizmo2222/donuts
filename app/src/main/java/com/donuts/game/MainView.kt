@@ -49,6 +49,7 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     private val stillness = Stillness()
     internal var onPlayed: (() -> Unit)? = null
 
+    private var playFinger = 0                    // the finger that holds Play
     private var playPressMs = -1L
     private val PRESS_MS    = 140L
     private val startMs     = SystemClock.elapsedRealtime()
@@ -439,13 +440,17 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     // -----------------------------------------------------------------------
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked != MotionEvent.ACTION_MOVE) used()
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> {
-                if (playRect.contains(event.x, event.y)) playPressMs = SystemClock.elapsedRealtime()
+        val i = event.actionIndex
+        val over = playRect.contains(event.getX(i), event.getY(i))
+        when (event.actionMasked) {
+            // Any finger may press Play, also with a thumb resting on the glass
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) playPressMs = -1L
+                if (over && playPressMs < 0) { playPressMs = SystemClock.elapsedRealtime(); playFinger = event.getPointerId(i) }
             }
-            MotionEvent.ACTION_UP -> {
-                if (playRect.contains(event.x, event.y) && playPressMs >= 0) onPlay()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> if (playPressMs >= 0 && event.getPointerId(i) == playFinger) {
                 playPressMs = -1L
+                if (over && event.flags and MotionEvent.FLAG_CANCELED == 0) onPlay()
             }
             MotionEvent.ACTION_CANCEL -> playPressMs = -1L
         }

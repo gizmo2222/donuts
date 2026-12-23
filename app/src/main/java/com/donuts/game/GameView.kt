@@ -5,6 +5,7 @@ import android.graphics.*
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -105,6 +106,10 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     /** The drag chain has closed into a ring on its first cell (see [LoopRules]); it clears as RING. */
     internal var chainLooped = false
     internal val chainPointer = ChainPointer()
+    internal val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()   // how far a tap may wobble
+    internal var hudDownHit = 0                  // the HUD button under the finger: 1 star, 2 gear, 0 none
+    internal val strayBack = StrayBack()
+    internal var edgeY = 0f                      // where the back-swipe strips are centred (see excludeBackSwipe)
     /** Drag direction for [HitZone] (unit vector in cell units, zero before the finger moves) and where it was last set. */
     internal var aimU = 0f
     internal var aimV = 0f
