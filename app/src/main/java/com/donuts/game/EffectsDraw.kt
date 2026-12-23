@@ -23,43 +23,41 @@ internal fun GameView.drawBannerLine(canvas: Canvas, text: String, cx: Float, ty
 }
 
 internal fun GameView.drawFloatLabels(canvas: Canvas, now: Long) {
-    synchronized(floatLabels) {
-        val iter = floatLabels.iterator()
-        while (iter.hasNext()) {
-            val fl = iter.next()
-            val t = ((now - fl.startMs).toFloat() / FLOAT_MS).coerceIn(0f, 1f)
-            if (t >= 1f) { iter.remove(); continue }
-            val alpha = if (t > 0.6f) ((1f - (t - 0.6f) / 0.4f) * 255).toInt().coerceIn(0, 255) else 255
-            val rise  = cellSize * 1.8f * t
-            val scale = if (reducedMotion) 1f else if (t < 0.12f) (t / 0.12f) * 1.3f else 1.3f - (t - 0.12f) * 0.3f
-            val sz    = 28f * u * scale
-            textOutlinePaint.textSize      = sz
-            textOutlinePaint.letterSpacing = 0.08f
-            textOutlinePaint.strokeWidth   = 4f * u
-            val halfW = textOutlinePaint.measureText(fl.text) / 2f + 2f * u
-            val cx = LayoutMath.clampCenter(fl.cx, halfW, boardLeft, boardLeft + board.cols * cellSize)
-            canvas.save()
-            canvas.translate(cx, fl.cy - rise)
-            // Shadow
-            textPaint.color     = Color.argb((alpha * 0.4f).toInt(), 0, 0, 0)
-            textPaint.textSize  = sz
-            textPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText(fl.text, 2f * u, 2f * u + sz * 0.36f, textPaint)
-            // Outline
-            textOutlinePaint.color         = ink((alpha * 0.8f).toInt())
-            textOutlinePaint.textSize      = sz
-            textOutlinePaint.textAlign     = Paint.Align.CENTER
-            textOutlinePaint.strokeWidth   = 4f * u
-            textOutlinePaint.letterSpacing = 0.08f
-            canvas.drawText(fl.text, 0f, sz * 0.36f, textOutlinePaint)
-            // Fill
-            textPaint.color         = Color.argb(alpha, Color.red(fl.color), Color.green(fl.color), Color.blue(fl.color))
-            textPaint.letterSpacing = 0.08f
-            canvas.drawText(fl.text, 0f, sz * 0.36f, textPaint)
-            textPaint.letterSpacing         = 0f
-            textOutlinePaint.letterSpacing  = 0f
-            canvas.restore()
-        }
+    val iter = floatLabels.iterator()
+    while (iter.hasNext()) {
+        val fl = iter.next()
+        val t = ((now - fl.startMs).toFloat() / FLOAT_MS).coerceIn(0f, 1f)
+        if (t >= 1f) { iter.remove(); continue }
+        val alpha = if (t > 0.6f) ((1f - (t - 0.6f) / 0.4f) * 255).toInt().coerceIn(0, 255) else 255
+        val rise  = cellSize * 1.8f * t
+        val scale = if (reducedMotion) 1f else if (t < 0.12f) (t / 0.12f) * 1.3f else 1.3f - (t - 0.12f) * 0.3f
+        val sz    = 28f * u * scale
+        textOutlinePaint.textSize      = sz
+        textOutlinePaint.letterSpacing = 0.08f
+        textOutlinePaint.strokeWidth   = 4f * u
+        val halfW = textOutlinePaint.measureText(fl.text) / 2f + 2f * u
+        val cx = LayoutMath.clampCenter(fl.cx, halfW, boardLeft, boardLeft + board.cols * cellSize)
+        canvas.save()
+        canvas.translate(cx, fl.cy - rise)
+        // Shadow
+        textPaint.color     = Color.argb((alpha * 0.4f).toInt(), 0, 0, 0)
+        textPaint.textSize  = sz
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(fl.text, 2f * u, 2f * u + sz * 0.36f, textPaint)
+        // Outline
+        textOutlinePaint.color         = ink((alpha * 0.8f).toInt())
+        textOutlinePaint.textSize      = sz
+        textOutlinePaint.textAlign     = Paint.Align.CENTER
+        textOutlinePaint.strokeWidth   = 4f * u
+        textOutlinePaint.letterSpacing = 0.08f
+        canvas.drawText(fl.text, 0f, sz * 0.36f, textOutlinePaint)
+        // Fill
+        textPaint.color         = Color.argb(alpha, Color.red(fl.color), Color.green(fl.color), Color.blue(fl.color))
+        textPaint.letterSpacing = 0.08f
+        canvas.drawText(fl.text, 0f, sz * 0.36f, textPaint)
+        textPaint.letterSpacing         = 0f
+        textOutlinePaint.letterSpacing  = 0f
+        canvas.restore()
     }
 }
 
@@ -434,7 +432,7 @@ internal fun GameView.drawShowSomeone(canvas: Canvas, now: Long) {
     val wob = if (reducedMotion) 0f else 4f * sin(elapsed / 220f)
     canvas.save()
     canvas.rotate(wob, cx, artY)
-    if (rest) drawSleepyPal(canvas, cx, artY, artSize, elapsed)
+    if (rest) drawSleepyPal(canvas, cx, artY, artSize, stillness.idle(now))
     else if (showSomeoneKind >= 0) drawStickerArt(canvas, showSomeoneKind, cx, artY, artSize * 1.3f)
     else drawClosedBox(canvas, cx - artSize * 0.5f, artY - artSize * 0.5f, artSize, 1f, 0)
     canvas.restore()
@@ -455,13 +453,13 @@ internal fun GameView.drawShowSomeone(canvas: Canvas, now: Long) {
 }
 
 // The rest card's picture: the donut pal with its eyes shut, and three soft z's drifting up
-internal fun GameView.drawSleepyPal(canvas: Canvas, cx: Float, cy: Float, size: Float, elapsed: Float) {
+internal fun GameView.drawSleepyPal(canvas: Canvas, cx: Float, cy: Float, size: Float, idleMs: Long) {
     val r = size * 0.46f
-    val breathe = if (reducedMotion) 0f else 0.03f * sin(elapsed / 600f)
+    val breathe = if (reducedMotion) 0f else 0.03f * sin(idleMs / 600.0).toFloat()
     drawPal(canvas, cx - size * 0.12f, cy + r * PAL_TALL / 2f, r,
         PalPose(bob = 0f, squashX = 1f + breathe, squashY = 1f - breathe, blink = 1f, look = 0f))
     for (i in 0 until 3) {
-        val drift = if (reducedMotion) 0f else ((elapsed / 1400f + i / 3f) % 1f)
+        val drift = if (reducedMotion) 0f else (((idleMs % 1400L) / 1400f + i / 3f) % 1f)
         val zx = cx + size * (0.38f + 0.14f * i) + size * 0.05f * drift
         val zy = cy - size * (0.10f + 0.22f * i) - size * 0.18f * drift
         drawOutlinedText(canvas, "z", zx, zy, size * (0.20f + 0.07f * i), Color.WHITE)

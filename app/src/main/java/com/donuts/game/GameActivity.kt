@@ -1,19 +1,16 @@
 package com.donuts.game
 
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.ComponentActivity
 
 class GameActivity : ComponentActivity() {
 
     private lateinit var gameView: GameView
+    private val awake by lazy { ScreenAwake(window) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Keep screen on while playing
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val prefs = Prefs(this)
         val board = GameBoard.forGrid(prefs.gridSize)
@@ -28,11 +25,13 @@ class GameActivity : ComponentActivity() {
             gameView.restoreState(savedInstanceState)
         }
 
+        gameView.onPlayed = awake::poke
         setContentView(gameView)
 
         // Back closes an open panel first; only a second Back leaves the game
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                gameView.used()
                 if (!gameView.onBackPressed()) {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
@@ -58,12 +57,15 @@ class GameActivity : ComponentActivity() {
         super.onStop()
     }
 
-    override fun onPause() {
-        super.onPause()
-        gameView.saveToPrefs()
+    // The screen stays on while someone plays and may go to sleep a few minutes after the last touch (B43)
+    override fun onResume() {
+        super.onResume()
+        awake.poke()
     }
 
-    // The render thread is started in GameView.surfaceCreated and stopped in
-    // surfaceDestroyed, which fires when the activity is backgrounded, so there is
-    // nothing extra to pause here.
+    override fun onPause() {
+        super.onPause()
+        awake.stop()
+        gameView.saveToPrefs()
+    }
 }

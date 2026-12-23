@@ -84,7 +84,7 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
 
         if (earned) {
             // Outer glow ring — pulsing
-            val pulseT  = ((now % 1600L).toFloat() / 1600f)
+            val pulseT  = ((stillness.idle(now) % 1600L).toFloat() / 1600f)
             val pulse   = if (pulseT < 0.5f) pulseT * 2f else (1f - pulseT) * 2f
             val glowA   = (80 + (pulse * 100).toInt()).coerceIn(0, 255)
             val glowR   = Color.red(color); val glowG = Color.green(color); val glowB = Color.blue(color)
@@ -121,7 +121,7 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
 
         if (earned) {
             // Rotating shimmer streak across the tile
-            val angle = ((now % spinMs).toFloat() / spinMs) * 360f
+            val angle = ((stillness.idle(now) % spinMs).toFloat() / spinMs) * 360f
             canvas.save()
             canvas.clipRect(rect)
             canvas.rotate(angle, cx, cy)

@@ -10,12 +10,12 @@ import android.graphics.Color
 /** True while the slow finger trace should show over the ringed hint. */
 internal fun GameView.hintTracing(now: Long): Boolean =
     hintCells.size >= 3 && animPhase == AnimPhase.IDLE && dragChain.isEmpty() && !tutorialActive &&
-        now - hintPulseMs >= HintRules.TRACE_AFTER_MS
+        stillness.idle(now) - hintPulseMs >= HintRules.TRACE_AFTER_MS
 
 internal fun GameView.drawHintTrace(canvas: Canvas, now: Long) {
     if (!hintTracing(now)) return
     val cells = hintCells
-    val pose = HintRules.traceAt(now - hintPulseMs - HintRules.TRACE_AFTER_MS, cells.size, reducedMotion)
+    val pose = HintRules.traceAt(stillness.idle(now) - hintPulseMs - HintRules.TRACE_AFTER_MS, cells.size, reducedMotion)
     if (pose.alpha <= 0f) return
     fun x(i: Int) = boardLeft + cells[i].second * cellSize + cellSize / 2f
     fun y(i: Int) = boardTop + cells[i].first * cellSize + cellSize / 2f

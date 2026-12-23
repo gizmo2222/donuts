@@ -3,15 +3,18 @@ package com.donuts.game
 import android.content.Intent
 import android.graphics.RectF
 import android.os.Bundle
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class ActivityTest {
@@ -195,36 +198,48 @@ class ActivityTest {
     }
 
     @Test
-    fun surfaceDestroyedBanksLifetimeDonutsOnce() {
+    fun goingOutOfSightBanksLifetimeDonutsOnce() {
         val v = TestViews.gameView()
         v.board.donutsCleared[DonutType.values()[0]] = 6
-        v.surfaceDestroyed(v.holder)
+        v.onWindowVisibilityChanged(View.GONE)
         assertEquals(6, v.prefs.lifetimeDonuts)
         assertEquals(6, v.sessionSaved)
-        v.surfaceDestroyed(v.holder)
+        v.onWindowVisibilityChanged(View.GONE)
         assertEquals(6, v.prefs.lifetimeDonuts)
         v.board.donutsCleared[DonutType.values()[0]] = 9
-        v.surfaceDestroyed(v.holder)
+        v.onWindowVisibilityChanged(View.GONE)
         assertEquals(9, v.prefs.lifetimeDonuts)
     }
 
-    @Test(timeout = 20000)
-    fun surfaceDestroyedStopsAndClearsTheRenderThread() {
+    @Test
+    fun comingBackIntoSightDropsTheBoardInAgain() {
         val v = TestViews.gameView()
-        v.surfaceCreated(v.holder)
-        val t = v.renderThread
-        assertNotNull(t)
-        v.surfaceDestroyed(v.holder)
-        assertNull(v.renderThread)
-        assertFalse(t!!.running)
-        t.join(5000L)
-        assertFalse(t.isAlive)
+        TestViews.advance(5000)
+        v.onWindowVisibilityChanged(View.VISIBLE)
+        assertEquals(TestViews.now(), v.boardEntryMs)
+        assertFalse(v.stillness.atRest(TestViews.now()))
     }
 
     @Test
-    fun surfaceChangedLaysTheBoardOut() {
+    fun theScreenStaysOnWhileSomeoneIsInFrontOfTheGameOrTheHomeScreen() {
+        for (type in listOf(MainActivity::class.java, GameActivity::class.java)) {
+            val c = Robolectric.buildActivity(type).create().start().resume()
+            fun kept() = c.get().window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+            assertTrue("$type in front", kept())
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ScreenAwake.STAY_MS + 1))
+            assertFalse("$type left alone", kept())
+            val e = MotionEvent.obtain(TestViews.now(), TestViews.now(), MotionEvent.ACTION_DOWN, 1f, 1f, 0)
+            contentChild(c.get()).onTouchEvent(e); e.recycle()
+            assertTrue("$type touched again", kept())
+            c.pause()
+            assertFalse("$type behind something else", kept())
+        }
+    }
+
+    @Test
+    fun aNewSizeLaysTheBoardOut() {
         val v = TestViews.gameView(w = 1080, h = 2400)
-        v.surfaceChanged(v.holder, 0, 720, 1280)
+        v.onSizeChanged(720, 1280, 1080, 2400)
         assertEquals(720, v.surfaceW)
         assertEquals(1280, v.surfaceH)
         assertTrue(v.cellSize > 0f)

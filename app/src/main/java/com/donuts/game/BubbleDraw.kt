@@ -25,7 +25,7 @@ internal fun GameView.drawBubble(canvas: Canvas, cx: Float, cy: Float, r: Float,
         if (t >= 1f) bubbleBornAt = null
         else if (!reducedMotion) scale = easeOutBack(t).coerceAtLeast(0f)
     }
-    if (!reducedMotion) scale *= 1f + 0.045f * sin((now % 1500L) / 1500f * 2f * PI.toFloat() + col * 0.9f + row * 0.6f)
+    if (!reducedMotion) scale *= 1f + 0.045f * sin((stillness.idle(now) % 1500L) / 1500f * 2f * PI.toFloat() + col * 0.9f + row * 0.6f)
     val br = r * 1.13f * scale
     val a = alpha / 255f
     val sky = GameTheme.bubble

@@ -66,10 +66,10 @@ class GameAnimationTest {
         TestViews.frames(v, c, 2)
         TestViews.playHintChain(v)
         TestViews.advance(v.POP_MS - 40)
-        v.drawFrame(c)
+        TestViews.frame(v, c)
         assertEquals(AnimPhase.POPPING, v.animPhase)
         TestViews.advance(60)
-        v.drawFrame(c)
+        TestViews.frame(v, c)
         assertEquals(AnimPhase.DROPPING, v.animPhase)
         assertTrue(v.dropCells.isNotEmpty())
     }
@@ -248,7 +248,7 @@ class GameAnimationTest {
         TestViews.frames(v, c, 20, 100L)       // 2.0 s + 160 ms
         assertTrue(v.celebrateMs >= 0)
         TestViews.advance(v.CELEBRATE_MS)
-        v.drawFrame(c)
+        TestViews.frame(v, c)
         assertEquals(-1L, v.celebrateMs)
         assertTrue(v.particles.isEmpty())
     }
@@ -260,9 +260,9 @@ class GameAnimationTest {
         val v = TestViews.quietView()
         val c = TestViews.canvas(v)
         assertEquals(5_000L, v.prefs.hintDelayMs)
-        TestViews.advance(4_900); v.drawFrame(c)
+        TestViews.advance(4_900); TestViews.frame(v, c)
         assertTrue(v.hintCells.isEmpty())
-        TestViews.advance(200); v.drawFrame(c)
+        TestViews.advance(200); TestViews.frame(v, c)
         assertTrue(v.hintCells.size in 3..HintRules.LONGEST)
         assertNotNull(v.board.peekChainClear(v.hintCells))
     }
@@ -271,7 +271,7 @@ class GameAnimationTest {
     fun touchingTheBoardClearsTheHintAndRestartsTheWait() {
         val v = TestViews.quietView()
         val c = TestViews.canvas(v)
-        TestViews.advance(5_100); v.drawFrame(c)
+        TestViews.advance(5_100); TestViews.frame(v, c)
         assertTrue(v.hintCells.isNotEmpty())
 
         val (x, y) = TestViews.cellCenter(v, 0, 0)
@@ -279,9 +279,9 @@ class GameAnimationTest {
         assertTrue(v.hintCells.isEmpty())
         TestViews.touch(v, MotionEvent.ACTION_UP, x, y)
 
-        TestViews.advance(3_000); v.drawFrame(c)
+        TestViews.advance(3_000); TestViews.frame(v, c)
         assertTrue(v.hintCells.isEmpty())
-        TestViews.advance(2_100); v.drawFrame(c)
+        TestViews.advance(2_100); TestViews.frame(v, c)
         assertTrue(v.hintCells.isNotEmpty())
     }
 
@@ -290,7 +290,7 @@ class GameAnimationTest {
         val v = TestViews.quietView()
         v.prefs.hintDelayMs = 0L
         val c = TestViews.canvas(v)
-        TestViews.advance(60_000); v.drawFrame(c)
+        TestViews.advance(60_000); TestViews.frame(v, c)
         assertTrue(v.hintCells.isEmpty())
     }
 
@@ -299,7 +299,7 @@ class GameAnimationTest {
         val v = TestViews.quietView(tutorialSeen = false)
         val c = TestViews.canvas(v)
         assertTrue(v.tutorialActive)
-        TestViews.advance(60_000); v.drawFrame(c)
+        TestViews.advance(60_000); TestViews.frame(v, c)
         assertTrue(v.hintCells.isEmpty())
     }
 

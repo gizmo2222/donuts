@@ -19,7 +19,8 @@ internal fun GameView.updateHint(now: Long) {
     if (now - lastActionMs >= delay) {
         if (hintCells.isEmpty()) {
             val want = prompt?.takeUnless { it.complete }?.type?.let { DonutType.values().getOrNull(it) }
-            hintCells = HintRules.pick(board, want, hintRandom); hintPulseMs = now
+            hintCells = HintRules.pick(board, want, hintRandom); hintPulseMs = stillness.idle(now)
+            if (!panelBusy()) stir(now)      // a hint gets its full time on a screen that was about to rest
         }
     } else {
         hintCells = emptyList()
@@ -187,7 +188,7 @@ internal fun GameView.say(line: String?, now: Long) {
 internal fun GameView.addFloatLabelAt(cells: Collection<Pair<Int, Int>>, text: String, color: Int, now: Long) {
     val cx = cells.map { (_, c) -> boardLeft + c * cellSize + cellSize / 2f }.average().toFloat()
     val cy = cells.map { (r, _) -> boardTop  + r * cellSize + cellSize / 2f }.average().toFloat()
-    synchronized(floatLabels) { floatLabels.add(FloatLabel(text, cx, cy, color, now)) }
+    floatLabels.add(FloatLabel(text, cx, cy, color, now))
 }
 
 // -----------------------------------------------------------------------
@@ -230,6 +231,23 @@ internal fun GameView.stickersSlideY(): Float = stickerPanelRect.height() * (1f 
 // -----------------------------------------------------------------------
 /** True while a panel is open or still sliding, so nothing one-time plays unseen under it. */
 internal fun GameView.panelBusy() = settingsOpen || stickersOpen || settingsAnim > 0f || stickersAnim > 0f
+
+/** True while something is still playing out by itself, so the screen may not come to rest yet (B43). */
+internal fun GameView.underWay(): Boolean {
+    if (panelBusy()) return settingsAnim != (if (settingsOpen) 1f else 0f) || stickersAnim != (if (stickersOpen) 1f else 0f)
+    return tutorialActive ||            // the only instructions there are: they play until the screen itself sleeps
+        animPhase != AnimPhase.IDLE || liftMs >= 0 || shuffleAnimMs >= 0 || noMovesWarningMs >= 0 ||
+        celebrateMs >= 0 || stickerFlyMs >= 0 || friendFlyMs >= 0 || toppingFlyMs >= 0 || showSomeonePending != SHOW_NONE
+}
+
+/** One step of the count-up per [COUNT_STEP_MS] at most, so it runs as fast on a 120 Hz screen as on a 60 Hz one. */
+internal fun GameView.tickCounter(now: Long) {
+    if (now - counterStepMs < COUNT_STEP_MS) return
+    counterStepMs = now
+    advanceCounter(now)
+}
+
+internal const val COUNT_STEP_MS = 12L
 
 internal fun GameView.advanceCounter(now: Long) {
     if (panelBusy()) return
@@ -373,6 +391,7 @@ internal fun GameView.advanceShowSomeone(now: Long) {
     if (showSomeonePending == SHOW_NONE || showSomeoneMs >= 0 || stickerFlyMs >= 0 || friendFlyMs >= 0 || toppingFlyMs >= 0 || panelBusy()) return
     showSomeoneKind = showSomeonePending; showSomeonePending = SHOW_NONE
     showSomeoneMs = now
+    stir(now)
     hintCells = emptyList()
     if (showSomeoneKind == SHOW_REST) return    // the rest card comes in quietly: no fanfare
     say(VoiceLines.showSomeone(showSomeoneKind), now)
@@ -421,10 +440,12 @@ internal fun GameView.setParty(s: PartyState) {
 }
 
 /** Eases the drawn fill toward the real one: up quickly, down as the party drains. */
-internal fun GameView.advancePartyMeter() {
+internal fun GameView.advancePartyMeter(now: Long) {
     val target = PartyMeter.fill(party)
+    val frames = (now - partyFrameMs).coerceIn(0L, 50L) / 16f
+    partyFrameMs = now
     partyShownFill = if (partyShownFill < 0f || reducedMotion) target
-                     else partyShownFill + (target - partyShownFill) * 0.12f
+                     else partyShownFill + (target - partyShownFill) * (1f - 0.88f.pow(frames))
     if (abs(target - partyShownFill) < 0.002f) partyShownFill = target
 }
 
@@ -441,7 +462,7 @@ internal fun GameView.advanceWindDown(now: Long) {
     showSomeonePending = SHOW_REST
 }
 
-// The surface is back: after a long time away the rest count starts again
+// Back on screen: after a long time away the rest count starts again
 internal fun GameView.wakeWindDown(now: Long) {
     if (windDownAwayMs >= 0 && WindDown.freshAfter(now - windDownAwayMs)) { windDownPlayedMs = 0L; windDownShown = false }
     windDownAwayMs = -1L; windDownFrameMs = -1L

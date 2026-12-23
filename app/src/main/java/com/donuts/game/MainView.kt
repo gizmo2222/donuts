@@ -35,7 +35,7 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     private var revealStartMs = 0L
     private var revealChimed = 0
     private var soundOn = true
-    private val sound = SoundEngine()
+    private val sound = SoundEngine(context, listOf(SoundBook.PROMPT))
 
     // Density-independent unit (see UiScale) and window insets
     private val uiScale = UiScale(context)
@@ -44,6 +44,10 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
         private set
     private var u = 1f
     private var insetL = 0; private var insetT = 0; private var insetR = 0; private var insetB = 0
+
+    // Drawing stops once the screen has been left alone for a while (B43): see GameView.stir and used
+    private val stillness = Stillness()
+    internal var onPlayed: (() -> Unit)? = null
 
     private var playPressMs = -1L
     private val PRESS_MS    = 140L
@@ -64,10 +68,12 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     private val strokeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val textP   = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; typeface = boldTypeface }
     private val bgPaint = Paint()
+    private val gridP   = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var gridStep = 0f
     private val scratchRect = RectF()
 
     // TalkBack: the title and PLAY as virtual nodes (CanvasAccess), told again after each layout
-    internal val access by lazy { CanvasAccess(this) { accessNodes() } }
+    internal val access by lazy { CanvasAccess(this, ::used) { accessNodes() } }
 
     internal fun accessNodes(): List<AccessNode> {
         if (logoR <= 0f) return emptyList()
@@ -140,12 +146,40 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
         revealStartMs = SystemClock.elapsedRealtime()
         soundOn = prefs.soundEnabled
         reducedMotion = UiScale.animationsOff(context) || prefs.calmMotion
-        invalidate()
+        stir()
+    }
+
+    /** Something changed or is about to move: draw again, and keep drawing until the screen comes to rest. */
+    private fun stir() {
+        stillness.stir(SystemClock.elapsedRealtime())
+        postInvalidateOnAnimation()
+    }
+
+    /** Someone did something, by touch or through TalkBack: MainActivity keeps the screen on (see [ScreenAwake]). */
+    private fun used() {
+        stir()
+        onPlayed?.invoke()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        sound.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        sound.stop()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) stir()
     }
 
     override fun onDraw(canvas: Canvas) {
         val now     = SystemClock.elapsedRealtime()
-        val elapsed = (now - startMs) / 1000f
+        stillness.frame(now)
+        val elapsed = (stillness.idle(now) - startMs) / 1000f
 
         canvas.drawRect(0f, 0f, w, h, bgPaint)
         drawDotGrid(canvas)
@@ -158,9 +192,12 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
         // Gentle breathing invites the tap
         val breathe = if (reducedMotion) 1f else 1f + 0.025f * sin(elapsed * 2.6f)
         drawPlayButton(canvas, buttonPressScale(now) * breathe)
-        if (!shopRect.isEmpty) drawShop(canvas, now, elapsed)
+        if (!shopRect.isEmpty) {
+            drawShop(canvas, now, elapsed)
+            if (shopSeen < shopEarned) stillness.stir(now)     // new pieces are still arriving
+        }
 
-        postInvalidateOnAnimation()
+        if (!stillness.atRest(now)) postInvalidateOnAnimation()
     }
 
     /** The shop, popping in any piece Steven has not watched arrive yet: a chime as each starts, saved as it settles. */
@@ -178,14 +215,20 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     // Background dot grid
     // -----------------------------------------------------------------------
     private fun drawDotGrid(canvas: Canvas) {
-        fillP.color = Color.argb(22, 160, 80, 10)
         val sp = 20f * u
-        val dotR = 1.5f * u
-        var y = sp
-        while (y < h) {
-            var x = sp
-            while (x < w) { canvas.drawCircle(x, y, dotR, fillP); x += sp }
-            y += sp
+        if (gridStep != sp) { gridStep = sp; gridP.shader = dotTile(sp) }
+        canvas.drawRect(sp / 2f, sp / 2f, w, h, gridP)
+    }
+
+    /** One dot in the middle of a [step] square, repeated in both directions: some 700 circles for the price of one. */
+    private fun dotTile(step: Float): Shader {
+        val px = ceil(step).toInt().coerceAtLeast(1)
+        val k = px / step
+        val tile = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        fillP.color = Color.argb(22, 160, 80, 10)
+        Canvas(tile).drawCircle(px / 2f, px / 2f, 1.5f * u * k, fillP)
+        return BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply {
+            setLocalMatrix(Matrix().apply { setScale(1f / k, 1f / k); postTranslate(step / 2f, step / 2f) })
         }
     }
 
@@ -395,11 +438,10 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
     // Touch
     // -----------------------------------------------------------------------
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked != MotionEvent.ACTION_MOVE) used()
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                if (playRect.contains(event.x, event.y)) {
-                    playPressMs = SystemClock.elapsedRealtime(); invalidate()
-                }
+                if (playRect.contains(event.x, event.y)) playPressMs = SystemClock.elapsedRealtime()
             }
             MotionEvent.ACTION_UP -> {
                 if (playRect.contains(event.x, event.y) && playPressMs >= 0) onPlay()
@@ -412,7 +454,10 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
 
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = access
 
-    override fun dispatchHoverEvent(event: MotionEvent): Boolean = access.onHover(event) || super.dispatchHoverEvent(event)
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) used()
+        return access.onHover(event) || super.dispatchHoverEvent(event)
+    }
 
     companion object {
         /** The shop scene's width over its height. */

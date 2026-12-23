@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.MotionEvent
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLegacyCanvas
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import kotlin.random.Random
@@ -46,9 +48,19 @@ internal object TestViews {
 
     fun advance(ms: Long) { ShadowSystemClock.advanceBy(Duration.ofMillis(ms)) }
 
+    /**
+     * Draws one frame. Robolectric's legacy canvas keeps a text description of every draw call and copies all of
+     * it for each sprite, so a long run gets slower with every frame unless that history is cleared first. The
+     * native canvas (tests with GraphicsMode NATIVE) keeps no history and refuses the call.
+     */
+    fun frame(v: GameView, c: Canvas) {
+        (shadowOf(c) as? ShadowLegacyCanvas)?.resetCanvasHistory()
+        v.drawFrame(c)
+    }
+
     /** Moves the clock [stepMs] and draws a frame, [count] times. */
     fun frames(v: GameView, c: Canvas, count: Int, stepMs: Long = 16L) {
-        repeat(count) { advance(stepMs); v.drawFrame(c) }
+        repeat(count) { advance(stepMs); frame(v, c) }
     }
 
     /** Lets a lifted chain's [LiftGrace] wait run out, so it is released as if no finger came back. */

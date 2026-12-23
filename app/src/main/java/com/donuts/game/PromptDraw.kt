@@ -46,7 +46,7 @@ internal fun GameView.advancePrompt(now: Long) {
                 palReact(PalReaction.CHEER, now)
                 if (prefs.soundEnabled)  soundEngine.playPromptDone()
                 if (prefs.hapticEnabled) hapticEngine.milestone()
-                if (!promptRect.isEmpty) synchronized(floatLabels) {
+                if (!promptRect.isEmpty) {
                     floatLabels.add(FloatLabel("YAY!", promptRect.centerX(), promptRect.top, GameTheme.bannerColors[0], now))
                 }
             }
@@ -112,7 +112,7 @@ internal fun GameView.drawPromptChip(canvas: Canvas, now: Long) {
     canvas.drawRoundRect(scratchRectF.apply { set(r.left + rad * 0.6f, r.top + h * 0.10f, r.right - rad * 0.6f, r.top + h * 0.28f) }, h * 0.09f, h * 0.09f, fillPaint)
 
     // The donut to pop, bobbing a little while it waits
-    val bob = if (reducedMotion || p.complete) 0f else sin(now / 380.0).toFloat() * h * 0.035f
+    val bob = if (reducedMotion || p.complete) 0f else sin(stillness.idle(now) / 380.0).toFloat() * h * 0.035f
     drawPiece(canvas, r.left + h * 0.56f, cy + bob, h * 0.36f, type, false)
 
     // How many more, in the donut's own colour; a star when there are none left

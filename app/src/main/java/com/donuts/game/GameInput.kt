@@ -154,17 +154,15 @@ internal fun GameView.closeSettings() { settingsOpen = false; newGameConfirm.can
 /** Fresh board and counter. Session stats are saved first so stickers keep counting. */
 internal fun GameView.startOver() {
     val now = SystemClock.elapsedRealtime()
-    synchronized(holder) {
-        settleBoard()      // apply the in-flight chain first so its donuts are banked
-        saveSession()
-        sessionSaved = 0
-        prefs.savedBoard = null
-        board.reset()
-        resetPlayState()
-        if (FlashGate.allows(lastFullFlashMs, now)) { resetFlashMs = now; lastFullFlashMs = now }
-        lastActionMs     = now
-        boardEntryMs     = now
-    }
+    settleBoard()      // apply the in-flight chain first so its donuts are banked
+    saveSession()
+    sessionSaved = 0
+    prefs.savedBoard = null
+    board.reset()
+    resetPlayState()
+    if (FlashGate.allows(lastFullFlashMs, now)) { resetFlashMs = now; lastFullFlashMs = now }
+    lastActionMs     = now
+    boardEntryMs     = now
 }
 
 /** A finger that went down mid-animation and is still down: start its drag where it is now. */
@@ -394,65 +392,63 @@ internal fun GameView.handleTouch(event: MotionEvent): Boolean {
     val px = event.getX(pi); val py = event.getY(pi)
     if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) chainPointer.reset()
 
-    synchronized(holder) {
-        // A lifted chain still waiting: this finger may take it back (or it is released first)
-        if (action == MotionEvent.ACTION_DOWN && resumeLift(px, py)) return true
+    // A lifted chain still waiting: this finger may take it back (or it is released first)
+    if (action == MotionEvent.ACTION_DOWN && resumeLift(px, py)) return true
 
-        // When settings or stickers is open or animating, consume touch
-        if (settingsOpen || settingsAnim > 0f || stickersOpen || stickersAnim > 0f) {
-            // Buttons press in on finger-down and act on finger-up over the same button,
-            // so a finger sliding off a button cancels it, like any other button.
-            val inSettings = settingsOpen || settingsAnim > 0f
-            val slideY = if (inSettings) settingsSlideY() else stickersSlideY()
-            val x = px; val y = LayoutMath.panelLocalY(py, slideY)
-            val hit = if (inSettings) settingsHit(x, y) else stickersHit(x, y)
-            when (action) {
-                MotionEvent.ACTION_DOWN -> {
-                    panelDownHit = hit
-                    panelHitRect(hit)?.let { optPressRect = it; optPressMs = SystemClock.elapsedRealtime() }
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (hit != -1 && hit == panelDownHit) {
-                        if (inSettings) handleSettingsTap(hit) else handleStickersTap(hit)
-                    }
-                    panelDownHit = -2
-                }
-                MotionEvent.ACTION_CANCEL -> panelDownHit = -2
-            }
-            return true
-        }
-
-        if (action == MotionEvent.ACTION_DOWN) {
-            val now = SystemClock.elapsedRealtime()
-            if (stickersBtnRect.contains(px, py)) { stickersPressMs = now; stickersOpen = true; return true }
-            if (settingsBtnRect.contains(px, py)) { settingsPressMs = now; showSettingsPage(SETTINGS_KID); settingsOpen = true; return true }
-        }
-
-        // Board still popping or dropping: hold the finger instead of dropping it, so a
-        // drag started early begins the moment the pieces land (see startHeldDrag).
-        if (animPhase != AnimPhase.IDLE) {
-            when (action) {
-                MotionEvent.ACTION_DOWN -> { fingerHeld = true; heldX = px; heldY = py }
-                MotionEvent.ACTION_MOVE -> if (fingerHeld) { heldX = px; heldY = py }
-                else -> fingerHeld = false
-            }
-            return true
-        }
-
+    // When settings or stickers is open or animating, consume touch
+    if (settingsOpen || settingsAnim > 0f || stickersOpen || stickersAnim > 0f) {
+        // Buttons press in on finger-down and act on finger-up over the same button,
+        // so a finger sliding off a button cancels it, like any other button.
+        val inSettings = settingsOpen || settingsAnim > 0f
+        val slideY = if (inSettings) settingsSlideY() else stickersSlideY()
+        val x = px; val y = LayoutMath.panelLocalY(py, slideY)
+        val hit = if (inSettings) settingsHit(x, y) else stickersHit(x, y)
         when (action) {
-            MotionEvent.ACTION_DOWN   -> handleDown(px, py)
-            MotionEvent.ACTION_MOVE   -> {
-                if (liftMs >= 0) return true    // no finger owns a waiting chain; a stray move must not grow it
-                startHeldDrag()
-                // A fast swipe batches several samples into one event; feed the real ones in order.
-                if (act == MotionEvent.ACTION_MOVE) {
-                    for (h in 0 until event.historySize) handleMove(event.getHistoricalX(pi, h), event.getHistoricalY(pi, h))
-                }
-                handleMove(px, py)
+            MotionEvent.ACTION_DOWN -> {
+                panelDownHit = hit
+                panelHitRect(hit)?.let { optPressRect = it; optPressMs = SystemClock.elapsedRealtime() }
             }
-            MotionEvent.ACTION_UP     -> { fingerHeld = false; beginLift() }
-            MotionEvent.ACTION_CANCEL -> { fingerHeld = false; liftMs = -1L; dragChain.clear(); chainLooped = false }
+            MotionEvent.ACTION_UP -> {
+                if (hit != -1 && hit == panelDownHit) {
+                    if (inSettings) handleSettingsTap(hit) else handleStickersTap(hit)
+                }
+                panelDownHit = -2
+            }
+            MotionEvent.ACTION_CANCEL -> panelDownHit = -2
         }
+        return true
+    }
+
+    if (action == MotionEvent.ACTION_DOWN) {
+        val now = SystemClock.elapsedRealtime()
+        if (stickersBtnRect.contains(px, py)) { stickersPressMs = now; stickersOpen = true; return true }
+        if (settingsBtnRect.contains(px, py)) { settingsPressMs = now; showSettingsPage(SETTINGS_KID); settingsOpen = true; return true }
+    }
+
+    // Board still popping or dropping: hold the finger instead of dropping it, so a
+    // drag started early begins the moment the pieces land (see startHeldDrag).
+    if (animPhase != AnimPhase.IDLE) {
+        when (action) {
+            MotionEvent.ACTION_DOWN -> { fingerHeld = true; heldX = px; heldY = py }
+            MotionEvent.ACTION_MOVE -> if (fingerHeld) { heldX = px; heldY = py }
+            else -> fingerHeld = false
+        }
+        return true
+    }
+
+    when (action) {
+        MotionEvent.ACTION_DOWN   -> handleDown(px, py)
+        MotionEvent.ACTION_MOVE   -> {
+            if (liftMs >= 0) return true    // no finger owns a waiting chain; a stray move must not grow it
+            startHeldDrag()
+            // A fast swipe batches several samples into one event; feed the real ones in order.
+            if (act == MotionEvent.ACTION_MOVE) {
+                for (h in 0 until event.historySize) handleMove(event.getHistoricalX(pi, h), event.getHistoricalY(pi, h))
+            }
+            handleMove(px, py)
+        }
+        MotionEvent.ACTION_UP     -> { fingerHeld = false; beginLift() }
+        MotionEvent.ACTION_CANCEL -> { fingerHeld = false; liftMs = -1L; dragChain.clear(); chainLooped = false }
     }
     return true
 }
@@ -473,10 +469,8 @@ internal fun GameView.adjacent8(r1: Int, c1: Int, r2: Int, c2: Int) =
 
 // System Back: close an open panel first; false means nothing was open
 internal fun GameView.onBackPressed(): Boolean {
-    synchronized(holder) {
-        if (showSomeoneMs >= 0) { closeShowSomeone(SystemClock.elapsedRealtime()); return true }
-        if (settingsOpen) { closeSettings(); return true }
-        if (stickersOpen) { stickersOpen = false; return true }
-    }
+    if (showSomeoneMs >= 0) { closeShowSomeone(SystemClock.elapsedRealtime()); return true }
+    if (settingsOpen) { closeSettings(); return true }
+    if (stickersOpen) { stickersOpen = false; return true }
     return false
 }

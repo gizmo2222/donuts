@@ -155,7 +155,7 @@ internal fun GameView.drawCounter(canvas: Canvas, now: Long) {
     val footY = midY + ph * 0.30f
     palRect.set(left, footY - palR * PAL_TALL, left + palW, footY)
     counterDigits.set(left + palW + iconGap, midY - digitSz * 0.5f, left + totalW, midY + digitSz * 0.5f)
-    drawPal(canvas, left + palW / 2f, footY, palR, PalMotion.at(now, reducedMotion, palReaction, palReactMs))
+    drawPal(canvas, left + palW / 2f, footY, palR, PalMotion.at(now, reducedMotion, palReaction, palReactMs, stillness.idle(now)))
 
     textOutlinePaint.textSize    = digitSz
     textOutlinePaint.textAlign   = Paint.Align.CENTER
@@ -252,7 +252,7 @@ internal fun GameView.drawPartyMeter(canvas: Canvas, now: Long) {
     if (fillW > 1f) {
         val glaze = if (party.partyOn) {
             val colors = GameTheme.bannerColors
-            val phase = if (reducedMotion) 0f else (now % 1200L) / 1200f * colors.size
+            val phase = if (reducedMotion) 0f else (stillness.idle(now) % 1200L) / 1200f * colors.size
             val i = phase.toInt() % colors.size
             blendColor(colors[i], colors[(i + 1) % colors.size], phase - phase.toInt())
         } else DonutType.STRAWBERRY.glazeColor

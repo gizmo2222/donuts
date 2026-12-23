@@ -23,11 +23,11 @@ internal const val ACCESS_STICKER_TILE  = 3000   // + sticker index, on the stic
 internal const val ACCESS_BOX           = 3100   // the donut box and the stats line under it
 internal const val ACCESS_TALLY         = 3200   // the grown-ups play tally
 
-/** Frames between TalkBack refreshes while it is on (about four a second). */
-internal const val ACCESS_TICK_FRAMES = 15
+/** Time between TalkBack refreshes while it is on: four a second. */
+internal const val ACCESS_TICK_MS = 250L
 
 /** The nodes TalkBack sees right now, in reading order. */
-internal fun GameView.accessNodes(): List<AccessNode> = synchronized(holder) {
+internal fun GameView.accessNodes(): List<AccessNode> {
     val out = ArrayList<AccessNode>(24)
     when {
         showSomeoneMs >= 0 -> cardNodes(out)
@@ -35,12 +35,13 @@ internal fun GameView.accessNodes(): List<AccessNode> = synchronized(holder) {
         stickersOpen || stickersAnim > 0f -> stickersNodes(out)
         else -> hudNodes(out)
     }
-    out
+    return out
 }
 
-/** Every 15th frame while TalkBack is on, the UI thread checks whether the nodes changed. */
-internal fun GameView.tickAccess() {
-    if (++accessFrame % ACCESS_TICK_FRAMES != 0) return
+/** Every [ACCESS_TICK_MS] while TalkBack is on, once the frame is drawn: did the nodes change? */
+internal fun GameView.tickAccess(now: Long) {
+    if (now - accessTickMs < ACCESS_TICK_MS) return
+    accessTickMs = now
     val am = context.getSystemService(AccessibilityManager::class.java) ?: return
     if (am.isEnabled) post(accessRefresh)
 }
@@ -49,21 +50,17 @@ private fun GameView.cardNodes(out: MutableList<AccessNode>) {
     val words = if (showSomeoneKind == SHOW_REST) "Great playing! Time for a rest?" else "Show someone! Steven did it!"
     val whole = RectF(0f, 0f, surfaceW.toFloat(), surfaceH.toFloat())
     out += accessNode(ACCESS_CARD, "$words Tap to close", whole, act = {
-        synchronized(holder) {
-            val now = SystemClock.elapsedRealtime()
-            if (showSomeoneMs >= 0 && now - showSomeoneMs >= SHOW_CARD_GUARD_MS) closeShowSomeone(now)
-        }
+        val now = SystemClock.elapsedRealtime()
+        if (showSomeoneMs >= 0 && now - showSomeoneMs >= SHOW_CARD_GUARD_MS) closeShowSomeone(now)
     })
 }
 
 private fun GameView.hudNodes(out: MutableList<AccessNode>) {
     out += accessNode(ACCESS_STICKERS, "Stickers", stickersBtnRect, act = {
-        synchronized(holder) { stickersPressMs = SystemClock.elapsedRealtime(); stickersOpen = true }
+        stickersPressMs = SystemClock.elapsedRealtime(); stickersOpen = true
     })
     out += accessNode(ACCESS_SETTINGS, "Settings", settingsBtnRect, act = {
-        synchronized(holder) {
-            settingsPressMs = SystemClock.elapsedRealtime(); showSettingsPage(SETTINGS_KID); settingsOpen = true
-        }
+        settingsPressMs = SystemClock.elapsedRealtime(); showSettingsPage(SETTINGS_KID); settingsOpen = true
     })
     val counter = RectF(palRect).apply { union(counterDigits) }
     if (!counter.isEmpty) out += accessNode(ACCESS_COUNTER, donutsWord(displayedCount), counter)
@@ -87,7 +84,7 @@ private fun GameView.settingsNodes(out: MutableList<AccessNode>) {
         if (r.isEmpty) return
         val s = RectF(r).apply { offset(0f, dy) }
         out += accessNode(ACCESS_SETTINGS_BASE + hit, label, s, selected = selected, act = {
-            synchronized(holder) { if (settingsOpen) handleSettingsTap(hit) }
+            if (settingsOpen) handleSettingsTap(hit)
         })
     }
     fun pair(hit: Int, word: String, rects: Array<RectF>, on: Boolean) {
@@ -143,7 +140,7 @@ private fun GameView.stickersNodes(out: MutableList<AccessNode>) {
     fun add(hit: Int, label: String, r: RectF, selected: Boolean = false) {
         if (r.isEmpty) return
         out += accessNode(ACCESS_STICKERS_BASE + hit, label, shifted(r), selected = selected, act = {
-            synchronized(holder) { if (stickersOpen) handleStickersTap(hit) }
+            if (stickersOpen) handleStickersTap(hit)
         })
     }
     if (pages.size > 1) {

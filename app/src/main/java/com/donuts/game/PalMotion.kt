@@ -70,12 +70,13 @@ object PalMotion {
     fun running(reaction: PalReaction, startMs: Long, nowMs: Long): Boolean =
         reaction != PalReaction.NONE && startMs >= 0L && nowMs >= startMs && nowMs - startMs < reaction.ms
 
-    fun at(nowMs: Long, reducedMotion: Boolean, reaction: PalReaction = PalReaction.NONE, reactMs: Long = -1L): PalPose {
+    /** The pose at [nowMs]; [idleMs] is the same moment on the clock of the idle loops ([Stillness.idle]). */
+    fun at(nowMs: Long, reducedMotion: Boolean, reaction: PalReaction = PalReaction.NONE, reactMs: Long = -1L, idleMs: Long = nowMs): PalPose {
         val active = running(reaction, reactMs, nowMs)
         if (reducedMotion || nowMs < 0L) {
             return if (active) STILL.copy(arms = reaction.arms, joy = max(STILL.joy, reaction.joy)) else STILL
         }
-        val idle = idle(nowMs)
+        val idle = idle(idleMs)
         if (!active) return idle
         val p = (nowMs - reactMs).toFloat() / reaction.ms
         // Arms, smile and shimmy rise fast, hold, then ease back into the idle pose

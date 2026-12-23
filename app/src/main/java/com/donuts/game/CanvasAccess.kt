@@ -14,9 +14,13 @@ import android.view.accessibility.AccessibilityNodeProvider
  * TalkBack for a view that draws everything on a canvas: each [AccessNode] the view lists becomes a
  * virtual node with its label, bounds and click. Uses the framework provider, so no extra library.
  * Call [refresh] after anything that may change the nodes; it tells TalkBack only when they did.
+ * [onUse] runs whenever TalkBack moves to a node or taps one: someone is there, though nothing was touched.
  */
-internal class CanvasAccess(private val host: View, private val nodes: () -> List<AccessNode>) :
-    AccessibilityNodeProvider() {
+internal class CanvasAccess(
+    private val host: View,
+    private val onUse: () -> Unit = {},
+    private val nodes: () -> List<AccessNode>,
+) : AccessibilityNodeProvider() {
 
     internal var focused = View.NO_ID; private set
     internal var hovered = View.NO_ID; private set
@@ -68,6 +72,7 @@ internal class CanvasAccess(private val host: View, private val nodes: () -> Lis
         return when (action) {
             AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
                 if (focused == n.id) return false
+                onUse()
                 val old = focused
                 focused = n.id
                 if (old != View.NO_ID) send(old, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
@@ -84,6 +89,7 @@ internal class CanvasAccess(private val host: View, private val nodes: () -> Lis
             }
             AccessibilityNodeInfo.ACTION_CLICK -> {
                 val act = n.act ?: return false
+                onUse()
                 act()
                 send(n.id, AccessibilityEvent.TYPE_VIEW_CLICKED)
                 refresh()

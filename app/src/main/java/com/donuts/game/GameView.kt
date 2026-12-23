@@ -4,16 +4,18 @@ import android.content.Context
 import android.graphics.*
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.View
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlin.math.*
 
-class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Prefs) :
-    SurfaceView(context), SurfaceHolder.Callback {
+/**
+ * The game screen: a plain view that paints everything itself. Drawing, touch and TalkBack all run on the
+ * main thread, so none of its state needs a lock.
+ */
+class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Prefs) : View(context) {
 
     internal var board = initialBoard
 
@@ -32,7 +34,6 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // Density-independent unit: pixels per design-dp, boosted a little on large screens
     // so chrome and text grow with the device instead of staying phone-sized.
     internal val uiScale = UiScale(context)
-    internal val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     internal var u = 1f
 
     // Window insets (status bar, gesture bar, display cutout). Layout stays inside them.
@@ -73,7 +74,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var settingsTallyRect = RectF()              // Grown-ups page: the play tally lines
     // How Steven plays (PlayTally), kept in Prefs; tallyLines is what the Grown-ups page draws
     internal val playTally         = PlayTally.decode(prefs.playTally)
-    @Volatile internal var tallyLines: List<String> = playTally.lines()
+    internal var tallyLines: List<String> = playTally.lines()
 
     internal val onOffLabels = arrayOf("On", "Off")
     internal val hintOptions = longArrayOf(5_000L, 0L)
@@ -113,7 +114,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // -----------------------------------------------------------------------
     // Game animation
     // -----------------------------------------------------------------------
-    @Volatile internal var animPhase = AnimPhase.IDLE
+    internal var animPhase = AnimPhase.IDLE
     internal var animStartMs = 0L
     internal val POP_MS  = 280L
     internal val DROP_MS = 380L
@@ -219,6 +220,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
 
     // Counter heartbeat — panel scale-pulse when score increments
     internal var counterPulseMs   = -1L
+    internal var counterStepMs    = 0L      // when the count-up last took a step (tickCounter)
     internal val COUNTER_PULSE_MS = 240L
 
     // The donut pal beside the counter (PalArt.kt); both rects laid out each frame by drawCounter
@@ -300,6 +302,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var party          = PartyMeter.restore(prefs.partyMeter, prefs.partyLeft)
     internal val partyMeterRect = RectF()
     internal var partyShownFill = -1f       // the fill as drawn, easing toward PartyMeter.fill; -1 until the first frame
+    internal var partyFrameMs = 0L          // the frame before, so the easing takes as long at any frame rate
     internal var partyPopMs     = -1L       // the meter's bounce when donuts pour in or a party starts
     internal val PARTY_POP_MS   = 320L
 
@@ -358,10 +361,10 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal val BOARD_ENTRY_MS = 640L
 
     // Sound and haptic engines
-    internal val soundEngine  = SoundEngine()
+    internal val soundEngine  = SoundEngine(context)
     internal val hapticEngine = HapticEngine(context)
     // The offline speech voice: GameActivity sets it in onStart and releases it in onStop; null while stopped
-    @Volatile internal var voice: Speaker? = null
+    internal var voice: Speaker? = null
     internal val cheerGate = CheerGate()
     internal val voiceState: VoiceState get() = voice?.state ?: VoiceState.STARTING
 
@@ -402,8 +405,8 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal val scratchRectF = RectF()
 
     // TalkBack: virtual nodes for the canvas (GameAccess.kt), refreshed every few frames while it is on
-    internal val access by lazy { CanvasAccess(this) { accessNodes() } }
-    internal var accessFrame = 0
+    internal val access by lazy { CanvasAccess(this, ::used) { accessNodes() } }
+    internal var accessTickMs = 0L
     internal val accessRefresh = Runnable { access.refresh() }
 
     // -----------------------------------------------------------------------
@@ -460,42 +463,66 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // -----------------------------------------------------------------------
     // Lifecycle
     // -----------------------------------------------------------------------
-    @Volatile internal var renderThread: RenderThread? = null
+    /** Lets the screen stop drawing once it has been left alone for a while (B43). */
+    internal val stillness = Stillness()
+    /** Someone is here, by touch or through TalkBack: GameActivity keeps the screen on (see [ScreenAwake]). */
+    internal var onPlayed: (() -> Unit)? = null
 
     init {
-        holder.addCallback(this); isFocusable = true
+        isFocusable = true
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             if (bars.left != insetL || bars.top != insetT || bars.right != insetR || bars.bottom != insetB) {
                 insetL = bars.left; insetT = bars.top; insetR = bars.right; insetB = bars.bottom
-                synchronized(holder) { computeLayout() }
+                computeLayout()
+                stir()
             }
             insets
         }
     }
 
-    override fun surfaceCreated(holder: SurfaceHolder) {
-        boardEntryMs = SystemClock.elapsedRealtime()
-        wakeWindDown(boardEntryMs)
-        renderThread = RenderThread(this).also { it.start() }
+    public override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
+        super.onSizeChanged(w, h, oldW, oldH)
+        surfaceW = w; surfaceH = h
+        computeLayout()
+        stir()
     }
 
-    override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {
-        synchronized(holder) { surfaceW = w; surfaceH = h; computeLayout() }
+    /** On screen again, or gone from it: the board drops in, or its donuts are banked. */
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        soundEngine.start()
     }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
-        // Bank this board's progress before the app goes to the background
-        synchronized(holder) { saveSession(); windDownAwayMs = SystemClock.elapsedRealtime() }
-        // Stop the render loop when the surface goes away (e.g. the app is backgrounded), so no
-        // thread spins with nothing to draw to. surfaceCreated starts a new one when we return.
-        val t = renderThread; renderThread = null
-        t?.running = false
-        // The surface is disconnected as soon as this returns, so wait for the thread: it ends
-        // only after its last frame is fully drawn (see the end of run). Never pin the UI thread
-        // on the GPU though: a thread stuck in a swap ends by itself once the surface is gone.
-        try { t?.join(600L) } catch (_: InterruptedException) { }
+    override fun onDetachedFromWindow() {
+        soundEngine.stop()
+        super.onDetachedFromWindow()
+    }
+
+    public override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        val now = SystemClock.elapsedRealtime()
+        if (visibility == VISIBLE) {
+            boardEntryMs = now
+            wakeWindDown(now)
+            stir(now)
+        } else {
+            saveSession()
+            windDownAwayMs = now
+        }
+    }
+
+    /** Something changed or is about to move: draw again, and keep drawing until the screen comes to rest. */
+    internal fun stir(now: Long = SystemClock.elapsedRealtime()) {
+        stillness.stir(now)
+        postInvalidateOnAnimation()
+    }
+
+    /** Someone did something, by touch or through TalkBack. */
+    internal fun used() {
+        stir()
+        onPlayed?.invoke()
     }
 
     // Donuts of the current board already folded into lifetimeDonuts, so saveSession can run
@@ -505,20 +532,29 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // -----------------------------------------------------------------------
     // Frame
     // -----------------------------------------------------------------------
+    /** One frame after another at the display's own rate, until the screen comes to rest. */
+    override fun onDraw(canvas: Canvas) {
+        drawFrame(canvas)
+        val now = SystemClock.elapsedRealtime()
+        if (underWay()) stillness.stir(now)
+        if (!stillness.atRest(now)) postInvalidateOnAnimation()
+    }
+
     fun drawFrame(canvas: Canvas) {
-        // Frames posted before surfaceChanged lays the board out are cream, never an empty black buffer
+        // Until the first layout the screen is plain cream
         canvas.drawColor(theme.bg)
         if (cellSize == 0f) return
         val now = SystemClock.elapsedRealtime()
-        tickAccess()
+        stillness.frame(now)
+        tickAccess(now)
         drawBackdrop(canvas)
         advanceLift(now)
         advanceAnimation(now)
         updateHint(now)
         advanceSettingsAnim(now)
-        advanceCounter(now)
+        tickCounter(now)
         drawHUD(canvas, now)
-        advancePartyMeter(); drawPartyMeter(canvas, now)
+        advancePartyMeter(now); drawPartyMeter(canvas, now)
         drawBoardBackground(canvas)
         drawCells(canvas, now)
         drawChainLine(canvas)
@@ -551,7 +587,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // -----------------------------------------------------------------------
     // Sprite cache: every piece is painted once per layout into a small bitmap and
     // blitted per frame. The vector painters in DonutArt.kt are far too heavy to run 64 times
-    // a frame on a software canvas (they cost ~5 fps on the emulator).
+    // a frame (they cost ~5 fps on the emulator).
     // -----------------------------------------------------------------------
     internal var spriteR    = 0f                          // radius the sprites were painted at
     internal var spriteHalf = 0                           // half side of each sprite, px
@@ -562,9 +598,15 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     // -----------------------------------------------------------------------
     // Touch
     // -----------------------------------------------------------------------
-    override fun onTouchEvent(event: MotionEvent): Boolean = handleTouch(event)
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_MOVE) stir() else used()
+        return handleTouch(event)
+    }
 
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = access
 
-    override fun dispatchHoverEvent(event: MotionEvent): Boolean = access.onHover(event) || super.dispatchHoverEvent(event)
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) used()
+        return access.onHover(event) || super.dispatchHoverEvent(event)
+    }
 }

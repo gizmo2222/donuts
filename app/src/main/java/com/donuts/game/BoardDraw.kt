@@ -176,8 +176,9 @@ internal fun GameView.drawCellsInner(canvas: Canvas, now: Long) {
     // During DROPPING, entire changed columns are hidden via dropColMask so
     // survivors don't flicker at their new positions before the animation ends.
 
+    val idleMs = stillness.idle(now)
     val hintAlpha = if (hintCells.isNotEmpty()) {
-        val t = ((now - hintPulseMs) % 900L) / 900f
+        val t = ((idleMs - hintPulseMs) % 900L) / 900f
         val pulse = if (t < 0.5f) t * 2f else (1f - t) * 2f
         (190 + (65 * pulse)).toInt()      // stays bright; the pulse is mostly in the size
     } else 0
@@ -203,8 +204,8 @@ internal fun GameView.drawCellsInner(canvas: Canvas, now: Long) {
             // Each cell has its own phase and a 1400-2040ms period; off during shuffle and for chain cells.
             val breatheOff = if (!reducedMotion && animPhase == AnimPhase.IDLE && !inChain && shuffleAnimMs < 0) {
                 val phase  = (r * board.cols + c) * 0.61f   // golden-ratio-ish spread
-                val period = 1400f + (r * board.cols + c) % 5 * 160f
-                sin((now / period + phase) * 2f * PI.toFloat()) * cellSize * 0.025f
+                val period = 1400L + (r * board.cols + c) % 5 * 160L
+                sin(((idleMs % period) / period.toFloat() + phase) * 2f * PI.toFloat()) * cellSize * 0.025f
             } else 0f
 
             // Shuffle pop: each cell shrinks to 0 then bounces back up with a stagger
@@ -273,7 +274,7 @@ internal fun GameView.drawCellsInner(canvas: Canvas, now: Long) {
 
             if (hintCells.isNotEmpty() && hintCells.any { it.first == r && it.second == c }) {
                 // Hint ring pulses in both alpha AND scale for a bouncier feel
-                val hintT = ((now - hintPulseMs) % 900L) / 900f
+                val hintT = ((idleMs - hintPulseMs) % 900L) / 900f
                 val hintPulse = if (hintT < 0.5f) hintT * 2f else (1f - hintT) * 2f
                 val hintRingScale = 1f + hintPulse * 0.09f
                 // White ring on a dark rope, like the drag halo: reads on every flavour,
@@ -316,7 +317,7 @@ internal fun GameView.drawCellsInner(canvas: Canvas, now: Long) {
  */
 internal fun GameView.drawGoldenOverlay(canvas: Canvas, cx: Float, cy: Float, r: Float, now: Long) {
     // Slow spin: one full rotation every 2400 ms
-    val spinAngle = (now % 2400L) / 2400f * 360f
+    val spinAngle = (stillness.idle(now) % 2400L) / 2400f * 360f
     strokePaint.color = Color.argb(200, 255, 210, 30)
     strokePaint.strokeWidth = r * 0.13f
     canvas.save()

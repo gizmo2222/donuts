@@ -75,7 +75,7 @@ internal fun GameView.drawStickerGift(canvas: Canvas, i: Int, rect: RectF, now: 
     }
     canvas.restore()
     // Bow: two loops and a knot, bobbing a little, each tile out of step with the next
-    val bob = sin(now / 320.0 + i * 1.3).toFloat()
+    val bob = sin(stillness.idle(now) / 320.0 + i * 1.3).toFloat()
     val by = ribbonY - band * 0.2f + bob * side * 0.015f
     val loop = side * 0.17f * (1f + bob * 0.04f)
     for (dir in intArrayOf(-1, 1)) {

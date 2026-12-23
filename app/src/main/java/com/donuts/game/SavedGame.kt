@@ -32,16 +32,14 @@ internal fun GameView.settleBoard() {
 
 /** Settles the board, banks its progress and writes the grid and the counter to [out]. */
 internal fun GameView.saveState(out: Bundle) {
-    synchronized(holder) {
-        settleBoard()
-        saveSession()
-        out.putInt(KEY_SIZE, board.cols)
-        out.putIntArray(KEY_CELLS, board.cellCodes())
-        out.putIntArray(KEY_CLEARED, board.clearedCounts())
-        out.putInt(KEY_SAVED, sessionSaved)
-        out.putLong(KEY_REST_PLAYED, windDownPlayedMs)
-        out.putBoolean(KEY_REST_SHOWN, windDownShown)
-    }
+    settleBoard()
+    saveSession()
+    out.putInt(KEY_SIZE, board.cols)
+    out.putIntArray(KEY_CELLS, board.cellCodes())
+    out.putIntArray(KEY_CLEARED, board.clearedCounts())
+    out.putInt(KEY_SAVED, sessionSaved)
+    out.putLong(KEY_REST_PLAYED, windDownPlayedMs)
+    out.putBoolean(KEY_REST_SHOWN, windDownShown)
 }
 
 /**
@@ -62,25 +60,21 @@ internal fun GameView.applySaved(s: SavedBoard): Boolean {
     if (s.size != prefs.gridSize) return false
     val saved = GameBoard.forGrid(s.size)
     if (!saved.restore(s.cells, s.cleared)) return false
-    synchronized(holder) {
-        board = saved
-        val total = saved.totalCleared
-        sessionSaved = s.sessionSaved.coerceIn(0, total)
-        // Show the counter where it was: no count-up from zero, no second milestone party
-        displayedCount = total; prevDisplayCount = total
-        lastMilestone = MILESTONES.lastOrNull { it <= total } ?: 0
-        if (!saved.hasValidMoves()) noMovesWarningMs = SystemClock.elapsedRealtime()
-    }
+    board = saved
+    val total = saved.totalCleared
+    sessionSaved = s.sessionSaved.coerceIn(0, total)
+    // Show the counter where it was: no count-up from zero, no second milestone party
+    displayedCount = total; prevDisplayCount = total
+    lastMilestone = MILESTONES.lastOrNull { it <= total } ?: 0
+    if (!saved.hasValidMoves()) noMovesWarningMs = SystemClock.elapsedRealtime()
     return true
 }
 
 /** Settles the board, banks its progress and keeps the board in [Prefs] for the next Play. */
 internal fun GameView.saveToPrefs() {
-    synchronized(holder) {
-        settleBoard()
-        saveSession()
-        prefs.savedBoard = SavedBoard(board.cols, board.cellCodes(), board.clearedCounts(), sessionSaved).encode()
-    }
+    settleBoard()
+    saveSession()
+    prefs.savedBoard = SavedBoard(board.cols, board.cellCodes(), board.clearedCounts(), sessionSaved).encode()
 }
 
 /** Brings back the board kept by [saveToPrefs]. False when there is none or it is the other size. */
@@ -104,16 +98,14 @@ internal fun GameView.lifetimeDonuts(): Int = prefs.lifetimeDonuts + (board.tota
 internal fun GameView.displayedLifetime(): Int = (prefs.lifetimeDonuts + displayedCount - sessionSaved).coerceAtLeast(0)
 
 internal fun GameView.rebuildBoard() {
-    synchronized(holder) {
-        settleBoard()
-        saveSession()
-        sessionSaved = 0
-        prefs.savedBoard = null
-        board = GameBoard.forGrid(prefs.gridSize)
-        resetPlayState()
-        computeLayout()
-        boardEntryMs = SystemClock.elapsedRealtime()
-    }
+    settleBoard()
+    saveSession()
+    sessionSaved = 0
+    prefs.savedBoard = null
+    board = GameBoard.forGrid(prefs.gridSize)
+    resetPlayState()
+    computeLayout()
+    boardEntryMs = SystemClock.elapsedRealtime()
 }
 
 /** Clears every animation, counter and drag leftover of the old board; shared by New game and a grid-size change. */
@@ -123,7 +115,7 @@ internal fun GameView.resetPlayState() {
     pendingResult = null
     displayedCount = 0; prevDisplayCount = -1; digitFlips.clear(); lastMilestone = 0
     celebrateMs = -1L; bannerQueue.clear(); particles.clear()
-    synchronized(floatLabels) { floatLabels.clear() }
+    floatLabels.clear()
     chainPings.clear()
     counterPulseMs = -1L; chainFlashMs = -1L
     shuffleAnimMs = -1L; noMovesWarningMs = -1L

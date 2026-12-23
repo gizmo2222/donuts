@@ -17,7 +17,7 @@ private val TOP_TILE_COLORS = intArrayOf(
     Color.rgb(170, 110, 255), Color.rgb(60, 140, 240), Color.rgb(255, 200, 40)
 )
 
-/** Puts [t] on every donut: the field, the saved choice and the sprites. Safe from touch or render thread (both hold the holder lock). */
+/** Puts [t] on every donut: the field, the saved choice and the sprites. */
 internal fun GameView.wearTopping(t: Topping) {
     topping = t
     prefs.topping = ToppingRules.encode(t)

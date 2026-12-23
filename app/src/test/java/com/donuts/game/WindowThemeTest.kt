@@ -51,7 +51,7 @@ class WindowThemeTest {
     @Test fun aFrameDrawnBeforeLayoutIsCreamNotBlack() {
         val prefs = Prefs(TestViews.app())
         val v = GameView(TestViews.app(), GameBoard(6, 6, Random(1)), prefs)
-        v.cellSize = 0f   // the state between surfaceCreated and surfaceChanged
+        v.cellSize = 0f   // the state before the first layout
         val bmp = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
         v.drawFrame(Canvas(bmp))
         for (x in intArrayOf(0, 20, 39)) for (y in intArrayOf(0, 20, 39))
