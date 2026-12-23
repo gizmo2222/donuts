@@ -172,7 +172,7 @@ class GameLayoutTest {
         }
     }
 
-    /** The gallery's five sizes at their real densities: only the two tablets grow the box and the stats. */
+    /** The gallery's larger sizes at their real densities: only the two tablets grow the box and the stats. */
     @Test fun theDonutBoxAndStatsGrowOnlyOnTablets() {
         data class Case(val w: Int, val h: Int, val q: String, val roomy: Boolean, val beside: Boolean)
         val cases = listOf(

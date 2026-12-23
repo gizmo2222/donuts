@@ -17,7 +17,7 @@ import java.io.FileOutputStream
  * Renders every screen state to PNG files for the UI review, at phone and tablet sizes.
  * It is skipped in the normal suite; tools\gallery.ps1 runs it with the system property
  * `donuts.gallery` set to the output folder (via the init script tools\gallery.gradle).
- * No window insets are drawn here; the emulator shots cover those.
+ * Only the smallest phone has window insets (its status bar and buttons); the emulator shots cover the others.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -25,12 +25,14 @@ class ScreenGallery {
 
     private val outDir: String? = System.getProperty("donuts.gallery")?.takeIf { it.isNotBlank() }
 
-    private class Size(val name: String, val w: Int, val h: Int, val qualifiers: String, val allStates: Boolean)
+    private class Size(val name: String, val w: Int, val h: Int, val qualifiers: String, val allStates: Boolean,
+                       val insetT: Int = 0, val insetB: Int = 0)
 
     private val sizes = listOf(
         Size("phone", 1080, 2400, "w411dp-h914dp-port-420dpi", true),
         Size("phone-land", 2400, 1080, "w914dp-h411dp-land-420dpi", false),
         Size("small", 720, 1280, "w360dp-h640dp-port-xhdpi", false),
+        Size("smallest", 640, 1138, "w320dp-h569dp-port-xhdpi", false, insetT = 48, insetB = 96),
         Size("tablet", 2560, 1600, "w1280dp-h800dp-land-xhdpi", false),
         Size("tablet-port", 1600, 2560, "w800dp-h1280dp-port-xhdpi", false),
     )
@@ -52,7 +54,9 @@ class ScreenGallery {
         p.friendsMet = FriendRules.FRIEND_COUNT          // nor a friend reveal
         p.toppingsEarned = ToppingRules.EARNABLE         // nor a topping reveal
         setup(p)
-        return TestViews.gameView(w = size.w, h = size.h, grid = grid, seed = 3, tutorialSeen = tutorialSeen)
+        val v = TestViews.gameView(w = size.w, h = size.h, grid = grid, seed = 3, tutorialSeen = tutorialSeen)
+        if (size.insetT + size.insetB > 0) { v.insetT = size.insetT; v.insetB = size.insetB; v.computeLayout() }
+        return v
     }
 
     private fun shoot(v: GameView, size: Size, state: String, warm: Int = 3, step: Long = 16L, act: (Canvas) -> Unit = {}) {
@@ -248,9 +252,12 @@ class ScreenGallery {
         }
     }
 
-    @Test fun phone() { assumeTrue(outDir != null); render(sizes[0]) }
-    @Test fun phoneLandscape() { assumeTrue(outDir != null); render(sizes[1]) }
-    @Test fun smallPhone() { assumeTrue(outDir != null); render(sizes[2]) }
-    @Test fun tablet() { assumeTrue(outDir != null); render(sizes[3]) }
-    @Test fun tabletPortrait() { assumeTrue(outDir != null); render(sizes[4]) }
+    private fun shots(name: String) { assumeTrue(outDir != null); render(sizes.first { it.name == name }) }
+
+    @Test fun phone() = shots("phone")
+    @Test fun phoneLandscape() = shots("phone-land")
+    @Test fun smallPhone() = shots("small")
+    @Test fun smallestPhone() = shots("smallest")
+    @Test fun tablet() = shots("tablet")
+    @Test fun tabletPortrait() = shots("tablet-port")
 }

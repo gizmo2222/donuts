@@ -27,7 +27,7 @@ main checkout's `local.properties` when working in a git worktree; `emu.ps1` and
 | Install the debug build and launch it | `.\tools\emu.ps1 Install` |
 | Screenshot into `build\shots` | `.\tools\emu.ps1 Shot -Name board` |
 | Tap, drag a chain, or plant a saved board (`-Board 'v1;...'`) on the emulator | `.\tools\emu.ps1 Drag -Path '100,900 200,900 300,900'` |
-| Render every screen state at five sizes, no emulator (`build\shots\gallery`) | `.\tools\gallery.ps1 -Quiet` |
+| Render every screen state at six sizes, no emulator (`build\shots\gallery`) | `.\tools\gallery.ps1 -Quiet` |
 | Run the balance simulation, 250 scripted games (`build\balance`) | `.\tools\balance.ps1 -Quiet` |
 | Colour-blind check of the donut colours and the gallery shots (`build\shots\colorblind`) | `.\tools\colorblind.ps1 -Quiet` |
 | Play Families check of the release manifest and libraries (no AD_ID, network or ad SDK; `release.ps1` runs it) | `.\tools\families-check.ps1 -Quiet` |

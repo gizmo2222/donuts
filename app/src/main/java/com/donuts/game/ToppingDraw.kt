@@ -190,12 +190,13 @@ internal fun GameView.drawToppingsPage(canvas: Canvas, now: Long) {
             strokePaint.alpha = 255
         }
         val side = rect.width()
-        var cy = rect.centerY() - side * 0.08f
+        val face = tileLook(rect)
+        var cy = rect.centerY() - side * 0.08f - face.artUp
         val t = if (i == toppingTapIdx) (now - toppingTapMs).toFloat() / TOP_TAP_MS else 2f
         if (t in 0f..1f && !reducedMotion) cy -= sin(t * PI.toFloat()) * side * 0.12f
-        drawPieceVector(canvas, rect.centerX(), cy, side * 0.30f, DonutType.STRAWBERRY, false, 255, if (look != null) topping else tiles[i], look)
+        drawPieceVector(canvas, rect.centerX(), cy, side * 0.30f * face.artScale, DonutType.STRAWBERRY, false, 255, if (look != null) topping else tiles[i], look)
         if (worn) drawCheckBadge(canvas, rect.right - side * 0.16f, rect.top + side * 0.16f, side * 0.1f)
         fillPaint.alpha = 255; strokePaint.alpha = 255
-        drawLabel(canvas, if (look != null) seasonName(look) else toppingName(tiles[i]), rect.centerX(), rect.bottom - side * 0.09f, side * 0.15f, side - 14f * u, Color.WHITE, outlined = true)
+        drawTileName(canvas, if (look != null) seasonName(look) else toppingName(tiles[i]), rect, face)
     }
 }

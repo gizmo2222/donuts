@@ -134,12 +134,12 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
         fillPaint.alpha = 255; strokePaint.alpha = 255
 
         if (earned) {
+            val look = tileLook(rect)
             // Art in the same outline style as the pieces
-            drawStickerArt(canvas, i, cx, cy - rect.height() * 0.07f, rect.height() * 0.58f)
+            drawStickerArt(canvas, i, cx, cy - rect.height() * 0.07f - look.artUp, rect.height() * 0.58f * look.artScale)
             // Name — bottom
             // White with a dark cartoon outline, so it reads on the pale tiles (yellow, mint) too
-            drawLabel(canvas, STICKER_NAMES[i], cx, rect.bottom - rect.height() * 0.09f,
-                rect.height() * 0.150f, rect.width() - 16f * u, Color.WHITE, outlined = true)
+            drawTileName(canvas, STICKER_NAMES[i], rect, look)
             // Earned checkmark badge — inside the tile's top right corner
             val br2 = min(8f * u, rect.width() * 0.11f); val inset = 3f * u + 1.5f * u
             val bx = rect.right - br2 - inset; val by = rect.top + br2 + inset
@@ -289,8 +289,8 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
 
     // Title
     val title = when (settingsPage) { SETTINGS_KID -> "Settings"; SETTINGS_GATE -> "Grown-ups only"; else -> "Grown-ups" }
-    val titleX = pl + pw / 2f; val titleY = pt + 48f * k; val titleSz = 30f * k
-    drawOutlinedText(canvas, title, titleX, titleY - titleSz * 0.36f, titleSz, Color.WHITE)
+    val sizes = settingsSizes
+    drawOutlinedText(canvas, title, pl + pw / 2f, pt + sizes.title * 0.443f * k, min(30f, sizes.title * 0.5f) * k, Color.WHITE)
 
     when (settingsPage) {
         SETTINGS_KID -> {
@@ -307,7 +307,7 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
                 drawSettingsBtn(canvas, now, voiceRects[1], onOffLabels[1], !prefs.voiceEnabled)
             } else {
                 val l = voiceRects[0].left; val r = voiceRects[1].right
-                drawLabel(canvas, noVoice, (l + r) / 2f, voiceRects[0].centerY() + 6f * k, 17f * k, r - l, theme.textPrimary, outlined = false)
+                drawLabelLines(canvas, noVoice, (l + r) / 2f, voiceRects[0].centerY(), 17f * k, r - l, theme.textPrimary, outlined = false)
             }
 
             drawSettingsIcon(canvas, settingsIconRects[ICON_BUZZ], ICON_BUZZ, prefs.hapticEnabled, "Buzz")
@@ -324,7 +324,10 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
         SETTINGS_GATE -> drawGatePage(canvas, now)
         else -> {
             drawSettingsIcon(canvas, settingsIconRects[ICON_GRID], ICON_GRID, prefs.gridSize == gridOptions[0], "Size")
-            for (i in gridOptions.indices) drawSettingsBtn(canvas, now, gridRects[i], gridLabels[i], gridOptions[i] == prefs.gridSize)
+            for (i in gridOptions.indices) {
+                if (canPickGrid(i)) drawSettingsBtn(canvas, now, gridRects[i], gridLabels[i], gridOptions[i] == prefs.gridSize)
+                else drawUnofferedBtn(canvas, now, gridRects[i], gridLabels[i])
+            }
 
             // Bouncy or Calm: shows the look in force, so the system's "remove animations" reads as Calm
             drawSettingsIcon(canvas, settingsIconRects[ICON_MOTION], ICON_MOTION, !reducedMotion, "Motion")
@@ -351,9 +354,8 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
 
     // Version: small and muted, not a button
     if (appVersion.isNotEmpty() && settingsPage != SETTINGS_GATE) {
-        textPaint.textSize = 13f * k; textPaint.textAlign = Paint.Align.CENTER
-        textPaint.color = Color.argb(110, 60, 30, 0)
-        canvas.drawText("v$appVersion", panelRect.centerX(), panelRect.bottom - 14f * k, textPaint)
+        drawLabel(canvas, "v$appVersion", panelRect.centerX(), panelRect.bottom - sizes.versionUp * k, 13f * sizes.font * k,
+            panelRect.width() - 32f * k, Color.argb(215, 60, 30, 0), outlined = false)
     }
 
     canvas.restore()
@@ -373,8 +375,8 @@ internal fun GameView.drawConfirmButton(canvas: Canvas, now: Long, rect: RectF, 
     val icx = rect.left + 10f * k + ir
     drawConfirmIcon(canvas, now, icx, rect.centerY(), ir, restart, armed)
     val textL = icx + ir + 6f * k; val textR = rect.right - 8f * k
-    drawLabel(canvas, if (armed) armedLabel else label, (textL + textR) / 2f, rect.centerY() + 16f * k * 0.36f,
-        16f * k, textR - textL, Color.WHITE, outlined = true)
+    drawLabelLines(canvas, if (armed) armedLabel else label, (textL + textR) / 2f, rect.centerY(),
+        16f * settingsFont * k, textR - textL, Color.WHITE, outlined = true)
     canvas.restore()
     if (armed) {
         val progress = confirm.progress(now)
@@ -401,6 +403,31 @@ internal fun GameView.drawCheckBadge(canvas: Canvas, bx: Float, by: Float, br: F
     textPaint.textSize  = br * textScale; textPaint.textAlign = Paint.Align.CENTER
     textPaint.color     = Color.WHITE
     canvas.drawText("\u2713", bx, by + br * 0.42f, textPaint)
+}
+
+/** False for a board size this screen cannot offer; the size in use is always kept. */
+internal fun GameView.canPickGrid(i: Int) = gridOffered[i] || gridOptions[i] == prefs.gridSize
+
+/** The phone's larger-text setting, for the grown-ups' page only: Steven's own page is pictures and one-word labels. */
+internal val GameView.settingsFont get() = if (settingsPage == SETTINGS_GROWN) settingsSizes.font else 1f
+
+/** Under the name of a board size whose donuts would be too small to touch on this screen. */
+internal const val TOO_TINY = "Too tiny here"
+
+/** A board size this screen cannot offer: flat and pale, without a shadow, and the reason under its name. */
+private fun GameView.drawUnofferedBtn(canvas: Canvas, now: Long, rect: RectF, label: String) {
+    val k = u * settingsSc
+    val press = pressScaleFor(rect, now)
+    canvas.save(); canvas.scale(press, press, rect.centerX(), rect.centerY())
+    fillPaint.color = ink(90)
+    canvas.drawRoundRect(scratchRectF.apply { set(rect.left - 2f * k, rect.top - 2f * k, rect.right + 2f * k, rect.bottom + 2f * k) },
+        14f * k, 14f * k, fillPaint)
+    fillPaint.color = Color.rgb(232, 224, 214)
+    canvas.drawRoundRect(rect, 12f * k, 12f * k, fillPaint)
+    val room = rect.width() - 12f * k
+    drawLabel(canvas, label, rect.centerX(), rect.centerY() - 2f * k, 15f * k, room, theme.textPrimary, outlined = false)
+    drawLabel(canvas, TOO_TINY, rect.centerX(), rect.centerY() + 13f * k, 12f * k, room, theme.textPrimary, outlined = false)
+    canvas.restore()
 }
 
 internal fun GameView.drawSettingsBtn(canvas: Canvas, now: Long, rect: RectF, label: String, selected: Boolean, textSp: Float = 18f) {
@@ -440,7 +467,8 @@ internal fun GameView.drawSettingsBtn(canvas: Canvas, now: Long, rect: RectF, la
     canvas.restore()
     // Label: outlined white on the chosen option, dark brown on the tan ones (white on tan
     // was too faint to read). Shrinks to fit so long words never spill past the button.
-    drawLabel(canvas, label, rect.centerX(), rect.centerY() + textSp * k * 0.36f, textSp * k,
+    val size = textSp * settingsFont * k
+    drawLabel(canvas, label, rect.centerX(), rect.centerY() + size * 0.36f, size,
         rect.width() - 12f * k, if (selected) Color.WHITE else theme.textPrimary, outlined = selected)
     // Checkmark badge on selected
     if (selected) drawCheckBadge(canvas, rect.right - 1f, rect.top + 1f, 9f * k)

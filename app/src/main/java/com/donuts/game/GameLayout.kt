@@ -49,20 +49,22 @@ internal fun GameView.computeLayout() {
 }
 
 /**
- * Settings panel: sized in design-dp, then uniformly shrunk ([settingsSc] < 1) when the
- * full-size panel would not fit the safe height, so small phones keep every control.
+ * Settings panel, in design-dp. A page too tall for the screen first gives up its air, then part of the
+ * phone's larger text (SettingsSizes). Only when that is not enough, on a phone lying on its side, is the
+ * whole page shrunk by one factor.
  */
 internal fun GameView.layoutSettingsPanel(safeL: Float, safeT: Float, safeW: Float, safeH: Float) {
     val pw     = min(safeW - 24f * u, 480f * u)
     val availH = safeH - 24f * u
+    val font   = resources.configuration.fontScale.coerceIn(1f, SettingsSizes.FONT_MAX)
+    settingsColumns = SettingsColumns(pw / u)
     for (page in SETTINGS_KID..SETTINGS_GROWN) {
-        settingsSc = 1f
-        val ph = placeSettings(page, pw, safeL, safeT, safeW, safeH)
-        if (ph > availH) {
-            settingsSc = availH / ph
-            placeSettings(page, pw, safeL, safeT, safeW, safeH)
-        }
+        val sizes = SettingsSizes.fit(page, availH / u, font)
+        val h = sizes.height(page) * u
+        settingsPageSizes[page] = sizes
+        settingsSc = if (h > availH + 1f) availH / h else 1f
         settingsPageSc[page] = settingsSc
+        placeSettings(page, pw, h * settingsSc, safeL, safeT, safeW, safeH)
     }
     showSettingsPage(settingsPage)
 }
@@ -75,91 +77,79 @@ internal fun GameView.showSettingsPage(page: Int) {
     settingsCloseRect = settingsPageClose[page]
 }
 
-/** Lay out one settings page at the current [GameView.settingsSc]; returns its height. */
-internal fun GameView.placeSettings(page: Int, pw: Float, safeL: Float, safeT: Float, safeW: Float, safeH: Float): Float {
-    val k      = u * settingsSc
-    val pad    = 16f * k
-    val titleH = 84f * k
-    val secH   = 76f * k      // a settings row: the picture over its word, beside the two choices
-    val secGap = 12f * k
-    val btnH   = 60f * k      // the choice buttons, centred in the row
-    val iconW  = 88f * k      // the picture-and-word column on the left of each row
-    val rowH   = 56f * k      // Grown-ups; New game / Reset stickers
-    val confGap = 24f * k
-    val closeH = 56f * k
-    val verH   = 24f * k      // the small version line under Done
-    val promiseH = 64f * k    // the two-line promise to parents under New game / Reset stickers
-    val tallyH = 108f * k     // the play tally under the promise: a heading and three lines, then a gap
-    val questH = 48f * k      // the gate's question
-    val ansH   = 60f * k      // the box the typed digits show in
-    val keyH   = 58f * k; val keyGap = 10f * k
-    val ph = when (page) {
-        SETTINGS_KID  -> titleH + secH * 4f + secGap * 3f + confGap + rowH + pad + closeH + pad + verH
-        SETTINGS_GATE -> titleH + questH + ansH + keyGap * 2f + keyH * 4f + keyGap * 3f + pad + closeH + pad
-        else          -> titleH + secH * 3f + secGap * 2f + confGap + rowH + promiseH + tallyH + closeH + pad + verH
-    }
+/** Lay out one settings page, [ph] tall, with its sizes at the current [GameView.settingsSc]. */
+internal fun GameView.placeSettings(page: Int, pw: Float, ph: Float, safeL: Float, safeT: Float, safeW: Float, safeH: Float) {
+    val k = u * settingsSc
+    val s = settingsPageSizes[page]; val c = settingsColumns
+    val pad  = s.pad * k; val padX = c.pad * k
+    val rowH = s.row * k; val step = rowH + s.rowGap * k
+    val wideH = s.wide * k
     val pl = safeL + (safeW - pw) / 2f
     val pt = safeT + (safeH - ph) / 2f
+    val first = pt + s.title * k     // the top of the page's first row
     settingsPageRects[page].set(pl, pt, pl + pw, pt + ph)
 
+    // One row: the picture over its word, then its choices
     fun row(i: Int, top: Float, rects: Array<RectF>) {
-        settingsIconRects[i].set(pl + pad, top, pl + pad + iconW, top + secH)
-        val n  = rects.size
-        val x0 = pl + pad + iconW
-        val bw = (pl + pw - x0 - pad * (n + 1)) / n
-        val bTop = top + (secH - btnH) / 2f
-        for (j in 0 until n) {
-            val x = x0 + pad + j * (bw + pad)
-            rects[j].set(x, bTop, x + bw, bTop + btnH)
+        val x0 = pl + padX + c.icon * k
+        settingsIconRects[i].set(pl + padX, top, x0, top + rowH)
+        val gap = c.gap * k
+        val bw = (pl + pw - padX - x0 - gap * rects.size) / rects.size
+        val bTop = top + (rowH - s.choice * k) / 2f
+        for (j in rects.indices) {
+            val x = x0 + gap + j * (bw + gap)
+            rects[j].set(x, bTop, x + bw, bTop + s.choice * k)
         }
     }
-    val verBelow = if (page == SETTINGS_GATE) 0f else verH
-    settingsPageClose[page].set(pl + pad, pt + ph - verBelow - closeH - pad, pl + pw - pad, pt + ph - verBelow - pad)
+    val verBelow = if (page == SETTINGS_GATE) 0f else s.version * k
+    settingsPageClose[page].set(pl + padX, pt + ph - verBelow - s.close * k - pad, pl + pw - padX, pt + ph - verBelow - pad)
     when (page) {
         SETTINGS_KID -> {
-            row(ICON_SOUND, pt + titleH, soundRects)
-            row(ICON_VOICE, pt + titleH + secH + secGap, voiceRects)
-            row(ICON_BUZZ, pt + titleH + (secH + secGap) * 2f, buzzRects)
-            row(ICON_HINTS, pt + titleH + (secH + secGap) * 3f, hintRects)
-            val gTop = pt + titleH + secH * 4f + secGap * 3f + confGap
-            settingsGrownRect = RectF(pl + pad, gTop, pl + pw - pad, gTop + rowH)
+            row(ICON_SOUND, first, soundRects)
+            row(ICON_VOICE, first + step, voiceRects)
+            row(ICON_BUZZ, first + step * 2f, buzzRects)
+            row(ICON_HINTS, first + step * 3f, hintRects)
+            val gTop = first + step * 3f + rowH + s.gap * k
+            settingsGrownRect = RectF(pl + padX, gTop, pl + pw - padX, gTop + wideH)
         }
         SETTINGS_GATE -> {
-            val aw = 150f * k; val aTop = pt + titleH + questH
-            gateAnswerRect = RectF(pl + (pw - aw) / 2f, aTop, pl + (pw + aw) / 2f, aTop + ansH)
-            val kw = min(104f * k, (pw - pad * 4f) / 3f)
-            val gapX = 14f * k
+            val aw = 150f * k; val aTop = first + s.question * k; val aBottom = aTop + s.answer * k
+            gateAnswerRect = RectF(pl + (pw - aw) / 2f, aTop, pl + (pw + aw) / 2f, aBottom)
+            val keyH = s.key * k; val gapY = s.keyGap * k; val gapX = 14f * k
+            val kw = min(104f * k, (pw - padX * 2f - gapX * 2f) / 3f)
             val x0 = pl + (pw - kw * 3f - gapX * 2f) / 2f
-            val y0 = aTop + ansH + keyGap * 2f
             for (d in 0..9) {
                 val r = if (d == 0) 3 else (d - 1) / 3
-                val c = if (d == 0) 1 else (d - 1) % 3
-                val x = x0 + c * (kw + gapX); val y = y0 + r * (keyH + keyGap)
+                val col = if (d == 0) 1 else (d - 1) % 3
+                val x = x0 + col * (kw + gapX); val y = aBottom + gapY * 2f + r * (keyH + gapY)
                 gateKeyRects[d].set(x, y, x + kw, y + keyH)
             }
         }
         else -> {
-            row(ICON_GRID, pt + titleH, gridRects)
-            row(ICON_MOTION, pt + titleH + secH + secGap, motionRects)
-            row(ICON_REST, pt + titleH + (secH + secGap) * 2f, restRects)
-            val rTop = pt + titleH + secH * 3f + secGap * 2f + confGap
-            val rw = (pw - pad * 3f) / 2f
-            settingsResetRect    = RectF(pl + pad, rTop, pl + pad + rw, rTop + rowH)
-            settingsStickersRect = RectF(pl + pad * 2f + rw, rTop, pl + pw - pad, rTop + rowH)
-            val tTop = rTop + rowH + promiseH
-            settingsTallyRect = RectF(pl + pad, tTop, pl + pw - pad, tTop + tallyH - pad)
+            row(ICON_GRID, first, gridRects)
+            row(ICON_MOTION, first + step, motionRects)
+            row(ICON_REST, first + step * 2f, restRects)
+            val rTop = first + step * 2f + rowH + s.gap * k
+            val rw = (pw - padX * 3f) / 2f
+            settingsResetRect    = RectF(pl + padX, rTop, pl + padX + rw, rTop + wideH)
+            settingsStickersRect = RectF(pl + padX * 2f + rw, rTop, pl + pw - padX, rTop + wideH)
+            val tTop = rTop + wideH + s.promise * k
+            settingsTallyRect = RectF(pl + padX, tTop, pl + pw - padX, tTop + s.tally * k - pad)
         }
     }
-    return ph
 }
 
-/**
- * Sticker panel: 4 rows of 3 tiles, or 2 rows of 6 on wide short screens (landscape tablets)
- * when that gives bigger tiles. Tiles are sized by whichever of width or height is tighter.
- */
 /** Tiles bigger than this (dp) mean a tablet: the donut box and the stats grow too. */
 internal const val ROOMY_TILE = 115f
 
+/** Tiles smaller than this (dp) mean a very small phone, where a fourth column gives bigger ones. */
+internal const val SMALL_TILE = 56f
+
+/**
+ * Sticker panel: 4 rows of 3 tiles, or 2 rows of 6 on wide short screens (landscape tablets) when that
+ * gives bigger tiles, or 3 rows of 4 on the smallest phones. Tiles are sized by whichever of width or
+ * height is tighter.
+ */
 internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Float, safeH: Float) {
     val spPad    = 10f * u
     val spTitleH = 56f * u
@@ -171,8 +161,9 @@ internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Flo
     val maxW3 = min(safeW - 24f * u, 560f * u)
     val maxW6 = min(safeW - 24f * u, 960f * u)
     val phoneAvail = availFor(64f * u, 28f * u)
-    val wide  = sideFor(6, maxW6, phoneAvail) > sideFor(3, maxW3, phoneAvail)
-    val cols  = if (wide) 6 else 3
+    val three = sideFor(3, maxW3, phoneAvail)
+    val wide  = sideFor(6, maxW6, phoneAvail) > three
+    val cols  = if (wide) 6 else if (three < SMALL_TILE * u && sideFor(4, maxW3, phoneAvail) > three) 4 else 3
     val rows  = 12 / cols
     val maxW  = if (wide) maxW6 else maxW3
     val minW  = min(320f * u, maxW)   // still fits the donut box row, the stats line and Close

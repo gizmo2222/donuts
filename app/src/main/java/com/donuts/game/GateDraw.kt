@@ -38,8 +38,9 @@ internal fun GameView.drawGrownUpsButton(canvas: Canvas, now: Long) {
 internal fun GameView.drawGatePage(canvas: Canvas, now: Long) {
     val k = u * settingsSc
     val pl = panelRect.left; val pw = panelRect.width()
-    val qTop = gateAnswerRect.top - 48f * k
-    drawLabel(canvas, parentGate.question, pl + pw / 2f, qTop + 30f * k, 21f * k, pw - 32f * k, theme.textPrimary, outlined = false)
+    val s = settingsSizes
+    drawLabel(canvas, parentGate.question, pl + pw / 2f, gateAnswerRect.top - s.question * 0.375f * k, 21f * s.font * k,
+        pw - 32f * k, theme.textPrimary, outlined = false)
 
     // The answer box: two slots. A wrong answer shakes it (not under reduced motion), and a red edge and a cross
     // stay until the next digit, so nobody has to catch a flash to know.
@@ -87,10 +88,11 @@ private fun GameView.drawWrongMark(canvas: Canvas, cx: Float, cy: Float, r: Floa
 internal fun GameView.drawPromise(canvas: Canvas) {
     val k = u * settingsSc
     val cx = panelRect.centerX(); val w = panelRect.width() - 32f * k
-    val y0 = settingsResetRect.bottom + 26f * k
-    val col = Color.argb(200, 60, 30, 0)
-    drawLabel(canvas, "No ads. No purchases. No timers.", cx, y0, 14f * k, w, col, outlined = false)
-    drawLabel(canvas, "Nothing leaves this phone.", cx, y0 + 20f * k, 14f * k, w, col, outlined = false)
+    val s = settingsSizes
+    val y0 = settingsResetRect.bottom + s.promiseTop * k
+    val col = Color.argb(215, 60, 30, 0)
+    drawLabel(canvas, "No ads. No purchases. No timers.", cx, y0, 14f * s.font * k, w, col, outlined = false)
+    drawLabel(canvas, "Nothing leaves this phone.", cx, y0 + s.promiseStep * k, 14f * s.font * k, w, col, outlined = false)
 }
 
 /** The Grown-ups page: the play tally ([PlayTally.lines]) on a soft card, heading first. */
@@ -100,10 +102,11 @@ internal fun GameView.drawTally(canvas: Canvas) {
     fillPaint.color = Color.argb(40, 120, 60, 0)
     canvas.drawRoundRect(r, 14f * k, 14f * k, fillPaint)
     val lines = tallyLines
+    val s = settingsSizes
     val w = r.width() - 20f * k
     val col = Color.argb(215, 60, 30, 0)
     for (i in lines.indices) {
-        val size = if (i == 0) 14f * k else 13f * k
-        drawLabel(canvas, lines[i], r.centerX(), r.top + 22f * k + i * 20f * k, size, w, col, outlined = false)
+        val size = (if (i == 0) 14f else 13f) * s.font * k
+        drawLabel(canvas, lines[i], r.centerX(), r.top + (s.tallyTop + i * s.tallyStep) * k, size, w, col, outlined = false)
     }
 }

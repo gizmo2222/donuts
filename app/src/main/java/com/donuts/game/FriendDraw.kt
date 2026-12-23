@@ -99,7 +99,8 @@ internal fun GameView.drawFriendsPage(canvas: Canvas, now: Long) {
         canvas.drawRoundRect(rect, rr, rr, fillPaint)
         canvas.restore()
         val side = rect.width()
-        var cy = rect.centerY() - side * 0.08f
+        val look = tileLook(rect)
+        var cy = rect.centerY() - side * 0.08f - look.artUp
         var sx = 1f; var sy = 1f
         val t = if (i == friendTapIdx) (now - friendTapMs).toFloat() / FRIEND_TAP_MS else 2f
         if (t in 0f..1f && !reducedMotion) {
@@ -108,13 +109,13 @@ internal fun GameView.drawFriendsPage(canvas: Canvas, now: Long) {
             val land = (1f - h).pow(4) * min(1f, min(t, 1f - t) / 0.12f)
             sx = 1f + 0.12f * land - 0.05f * h; sy = 1f - 0.12f * land + 0.06f * h
         }
-        val r = side * 0.27f
+        val r = side * 0.27f * look.artScale
         canvas.save()
         canvas.scale(sx, sy, rect.centerX(), cy + r * 1.18f)
         drawFriend(canvas, i, rect.centerX(), cy, r)
         canvas.restore()
         fillPaint.alpha = 255; strokePaint.alpha = 255
         val name = FriendRules.FRIENDS.getOrNull(i)?.name ?: continue
-        drawLabel(canvas, name, rect.centerX(), rect.bottom - side * 0.09f, side * 0.15f, side - 14f * u, Color.WHITE, outlined = true)
+        drawTileName(canvas, name, rect, look)
     }
 }

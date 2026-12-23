@@ -5,6 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class GameInputPanelsTest : GameInputTestBase() {
@@ -90,6 +91,33 @@ class GameInputPanelsTest : GameInputTestBase() {
         assertTrue(v.settingsOpen)
         tap(v, v.gridRects[0])
         assertEquals(6, v.board.rows)
+    }
+
+    /** On a 360 dp phone an 8x8 donut would be 42 dp wide: the button says so, boops and changes nothing. */
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun aBoardTooTinyToTouchIsNotOnOffer() {
+        val v = TestViews.gameView(720, 1280, 6)
+        openGrownUps(v)
+        assertTrue(v.canPickGrid(0)); assertFalse(v.canPickGrid(1))
+        val board = v.board
+        tap(v, v.gridRects[1])
+        assertSame(board, v.board)
+        assertEquals(6, v.prefs.gridSize)
+        assertTrue(v.settingsOpen)
+        val labels = v.accessNodes().map { it.label }
+        assertEquals("$labels", 1, labels.count { it.startsWith("Size:") && "too small to touch" in it })
+    }
+
+    /** A board that already is 8x8 on such a phone goes on, and 6x6 is a tap away. */
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun theSizeInUseStaysUntilAnotherIsPicked() {
+        val v = TestViews.gameView(720, 1280, 8)
+        openGrownUps(v)
+        assertTrue(v.canPickGrid(1))
+        assertTrue(v.accessNodes().none { "too small to touch" in it.label })
+        tap(v, v.gridRects[0])
+        assertEquals(6, v.board.rows)
+        assertFalse(v.canPickGrid(1))
     }
 
     @Test

@@ -25,7 +25,7 @@ internal const val ICON_VOICE = 6
  */
 internal fun GameView.drawSettingsIcon(canvas: Canvas, rect: RectF, which: Int, on: Boolean, word: String) {
     val k  = u * settingsSc
-    val r  = 21f * k
+    val r  = min(21f * k, (rect.height() - 26f * k) / 2f)
     val cx = rect.centerX(); val cy = rect.top + 4f * k + r
     when (which) {
         ICON_SOUND -> drawSpeakerIcon(canvas, cx, cy, r, on)
@@ -36,7 +36,8 @@ internal fun GameView.drawSettingsIcon(canvas: Canvas, rect: RectF, which: Int, 
         ICON_VOICE -> drawVoiceIcon(canvas, cx, cy, r, on)
         else       -> drawGridIcon(canvas, cx, cy, r, if (on) 3 else 4)
     }
-    drawLabel(canvas, word, cx, rect.bottom - 7f * k, 16f * k, rect.width() - 4f * k, theme.textPrimary, outlined = false)
+    drawLabel(canvas, word, cx, rect.bottom - 7f * k, min(16f * settingsFont * k, (rect.height() - 11f * k - 2f * r) / 0.8f),
+        rect.width() - 4f * k, theme.textPrimary, outlined = false)
 }
 
 /** A chunky two-tone stroke: a dark line with a thinner coloured line on top. */

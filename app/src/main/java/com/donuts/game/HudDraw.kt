@@ -193,24 +193,54 @@ internal fun GameView.drawCounter(canvas: Canvas, now: Long) {
     canvas.restore()  // end heartbeat scale
 }
 
+/** No label is drawn smaller than this (dp), whatever its room. */
+internal const val LABEL_MIN_DP = 12f
+
 /**
- * Centred label on a baseline, shrunk to fit [maxW]. Outlined labels get a dark cartoon stroke
- * so white text stays readable on any tile or button colour.
+ * Centred label on a baseline, shrunk to fit [maxW]: down to [LABEL_MIN_DP], and past that its letters get
+ * narrower instead of smaller. Outlined labels get a dark cartoon stroke so white text stays readable on
+ * any tile or button colour.
  */
 internal fun GameView.drawLabel(canvas: Canvas, text: String, x: Float, baseline: Float, size: Float,
                       maxW: Float, fill: Int, outlined: Boolean) {
     textPaint.textAlign = Paint.Align.CENTER
     textPaint.textSize  = size
-    while (textPaint.textSize > 8f * u && textPaint.measureText(text) > maxW) textPaint.textSize *= 0.92f
+    val floor = min(size, LABEL_MIN_DP * uiScale.density)
+    while (textPaint.textSize > floor && textPaint.measureText(text) > maxW) textPaint.textSize = max(floor, textPaint.textSize * 0.92f)
     val sz = textPaint.textSize
+    val squeeze = (maxW / max(1f, textPaint.measureText(text))).coerceIn(0.75f, 1f)
+    textPaint.textScaleX = squeeze
     if (outlined) {
         textOutlinePaint.textAlign = Paint.Align.CENTER
         textOutlinePaint.textSize = sz; textOutlinePaint.strokeWidth = max(2f * u, sz * 0.16f)
-        textOutlinePaint.color = ink(235)
+        textOutlinePaint.color = ink(235); textOutlinePaint.textScaleX = squeeze
         canvas.drawText(text, x, baseline, textOutlinePaint)
+        textOutlinePaint.textScaleX = 1f
     }
     textPaint.color = fill
     canvas.drawText(text, x, baseline, textPaint)
+    textPaint.textScaleX = 1f
+}
+
+/**
+ * [text] on one line when it fits there at 0.8 of its size or more, else on two, cut at the space nearest its
+ * middle. [midY] is the middle of the text either way.
+ */
+internal fun GameView.drawLabelLines(canvas: Canvas, text: String, x: Float, midY: Float, size: Float,
+                                     maxW: Float, fill: Int, outlined: Boolean) {
+    textPaint.textSize = size
+    val cut = if (textPaint.measureText(text) * 0.8f <= maxW) -1 else middleSpace(text)
+    if (cut < 0) { drawLabel(canvas, text, x, midY + size * 0.36f, size, maxW, fill, outlined); return }
+    val step = size * 1.05f
+    drawLabel(canvas, text.substring(0, cut), x, midY - step / 2f + size * 0.36f, size, maxW, fill, outlined)
+    drawLabel(canvas, text.substring(cut + 1), x, midY + step / 2f + size * 0.36f, size, maxW, fill, outlined)
+}
+
+/** Index of the space nearest the middle of [text], -1 when it is one word. */
+internal fun middleSpace(text: String): Int {
+    var best = -1
+    for (i in text.indices) if (text[i] == ' ' && (best < 0 || abs(2 * i - text.length) < abs(2 * best - text.length))) best = i
+    return best
 }
 
 internal fun GameView.drawOutlinedText(canvas: Canvas, text: String, x: Float, y: Float, sz: Float, fill: Int) {

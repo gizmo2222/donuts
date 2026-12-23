@@ -60,7 +60,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var settingsResetRect = RectF()
     internal var settingsCloseRect = RectF()
 
-    internal var settingsSc = 1f     // < 1 only when the full-size settings panel cannot fit the screen
+    internal var settingsSc = 1f     // < 1 only when even the compact settings page is too tall for the screen
 
     // The settings panel has three pages: Steven's (sound, voice, buzz, hints), the grown-ups gate, and
     // the grown-ups corner (size, New game, Reset stickers). panelRect, settingsSc and
@@ -68,6 +68,9 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var settingsPage      = SETTINGS_KID
     internal val settingsPageRects = Array(3) { RectF() }
     internal val settingsPageSc    = FloatArray(3) { 1f }
+    internal val settingsPageSizes = Array(3) { SettingsSizes(1f, 1f) }
+    internal val settingsSizes get() = settingsPageSizes[settingsPage]
+    internal var settingsColumns   = SettingsColumns(480f)
     internal val settingsPageClose = Array(3) { RectF() }
     internal var settingsPageMs    = -1L                  // when the page last changed, for its pop
     internal var settingsGrownRect = RectF()              // Steven's page: the locked Grown-ups button

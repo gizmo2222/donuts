@@ -112,7 +112,9 @@ internal fun GameView.handleSettingsTap(hit: Int) {
         2, 3 -> prefs.hintDelayMs = hintOptions[hit - 2]
         4, 5 -> {
             val size = gridOptions[hit - 4]
-            if (prefs.gridSize != size) { prefs.gridSize = size; rebuildBoard() }
+            // A size whose donuts would be too small to touch here is greyed with its reason: it only boops
+            if (!canPickGrid(hit - 4)) { if (prefs.soundEnabled) soundEngine.playBoop() }
+            else if (prefs.gridSize != size) { prefs.gridSize = size; rebuildBoard() }
         }
         40, 41 -> { prefs.calmMotion = hit == 41; refreshMotion() }
         // a new rest time counts from now, and its card may show again

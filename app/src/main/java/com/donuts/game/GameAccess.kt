@@ -113,9 +113,12 @@ private fun GameView.settingsNodes(out: MutableList<AccessNode>) {
             add(15, "Back", settingsCloseRect)
         }
         else -> {
-            for (i in gridOptions.indices) add(4 + i, "Size: " + sizeWords(gridLabels[i]), gridRects[i], gridOptions[i] == prefs.gridSize)
-            add(40, "Motion: ${motionLabels[0]}", motionRects[0], !prefs.calmMotion)
-            add(41, "Motion: ${motionLabels[1]}", motionRects[1], prefs.calmMotion)
+            for (i in gridOptions.indices) {
+                val why = if (canPickGrid(i)) "" else ". Not on this screen, the donuts would be too small to touch"
+                add(4 + i, "Size: " + sizeWords(gridLabels[i]) + why, gridRects[i], gridOptions[i] == prefs.gridSize)
+            }
+            add(40, "Motion: ${motionLabels[0]}", motionRects[0], !reducedMotion)
+            add(41, "Motion: ${motionLabels[1]}", motionRects[1], reducedMotion)
             for (j in WindDown.OPTIONS.indices)
                 add(42 + j, "Rest reminder: ${WindDown.LABELS[j]}", restRects[j], prefs.windDownMin == WindDown.OPTIONS[j])
             add(6, if (newGameConfirm.isArmed(now)) "New game? Tap again to start over" else "New game, tap twice", settingsResetRect)
