@@ -66,24 +66,36 @@ class GameLayoutTest {
         assertTrue("$n: meter inside surface", inside(surfaceRect(v), m))
         assertTrue("$n: right of the star", m.left > v.stickersBtnRect.right)
         assertTrue("$n: left of the gear", m.right < v.settingsBtnRect.left)
-        assertTrue("$n: above the board", m.bottom <= v.boardTop)
+        assertTrue("$n: above or beside the board", if (v.sideColumn) m.right < v.boardLeft else m.bottom <= v.boardTop)
     }
 
-    @Test fun boardIsCentredHorizontally() = forAll { n, v ->
+    @Test fun theBoardAndWhatStandsBesideItAreCentredHorizontally() = forAll { n, v ->
         val b = boardRect(v)
-        assertEquals("$n: centred", v.surfaceW / 2f, (b.left + b.right) / 2f, 1f)
+        assertEquals("$n: a column only on the wide screen", v.surfaceW > v.surfaceH, v.sideColumn)
+        val left = if (v.sideColumn) v.counterRect.left else b.left
+        assertEquals("$n: centred", v.surfaceW / 2f, (left + b.right) / 2f, 1f)
     }
 
     @Test fun boardDoesNotOverlapHudButtonsOrCounter() = forAll { n, v ->
         val b = boardRect(v)
         assertTrue("$n: stickers button clear", !overlap(b, v.stickersBtnRect))
         assertTrue("$n: gear button clear", !overlap(b, v.settingsBtnRect))
-        assertTrue("$n: stickers btn above board", v.stickersBtnRect.bottom <= b.top + eps)
-        // the counter sits between the board and the box strip
-        assertTrue("$n: counter below board", v.boxStrip.rect.top >= b.bottom + v.counterH - eps)
-        assertTrue("$n: counter has height", v.counterH > 0f)
+        assertTrue("$n: counter has height", v.counterRect.height() > 0f)
+        assertTrue("$n: counter clear", !overlap(b, v.counterRect))
         assertTrue("$n: strip inside surface", inside(surfaceRect(v), v.boxStrip.rect))
-        assertTrue("$n: strip under board", !overlap(b, v.boxStrip.rect))
+        assertTrue("$n: strip clear", !overlap(b, v.boxStrip.rect))
+        // Top to bottom: buttons, counter, box, with the board after the buttons or beside all three
+        assertTrue("$n: counter under the buttons", v.counterRect.top >= v.stickersBtnRect.bottom)
+        assertTrue("$n: strip under the counter", v.boxStrip.rect.top >= v.counterRect.bottom - eps)
+        if (v.sideColumn) {
+            for (r in listOf(v.settingsBtnRect, v.counterRect, v.chipSlot, v.boxStrip.rect)) assertTrue("$n: left of the board", r.right <= b.left)
+            assertTrue("$n: the chip has its own place", v.chipSlot.height() >= 40f * v.u - eps && v.chipSlot.bottom < v.counterRect.top)
+            assertEquals("$n: buttons level with the board's top", b.top, v.stickersBtnRect.top, eps)
+            assertEquals("$n: box level with the board's foot", b.bottom, v.boxStrip.rect.bottom, eps)
+        } else {
+            assertTrue("$n: stickers btn above board", v.stickersBtnRect.bottom <= b.top + eps)
+            assertEquals("$n: counter under the board", b.bottom + 6f * v.u, v.counterRect.top, eps)
+        }
     }
 
     @Test fun chromeKeepsTheMarginFromTheTopAndBottomEdges() = forAll { n, v ->
@@ -216,9 +228,9 @@ class GameLayoutTest {
     @Test fun buttonRowsAndStripHaveTheDesignedSizesAndGaps() = forAll { n, v ->
         val b = boardRect(v)
         val s = v.boxStrip.rect
-        assertEquals("$n: strip left", b.left, s.left, eps)
-        assertEquals("$n: strip right", b.right, s.right, eps)
-        assertEquals("$n: strip top", b.bottom + v.counterH, s.top, eps)
+        assertEquals("$n: strip left", if (v.sideColumn) v.stickersBtnRect.left else b.left, s.left, eps)
+        assertEquals("$n: strip right", if (v.sideColumn) v.settingsBtnRect.right else b.right, s.right, eps)
+        if (!v.sideColumn) assertEquals("$n: strip top", v.counterRect.bottom, s.top, eps)
         assertTrue("$n: strip height ${s.height()}", s.height() >= 64f * v.u - eps)
 
         v.showSettingsPage(SETTINGS_GROWN)
@@ -306,6 +318,24 @@ class GameLayoutTest {
         assertEquals((safe.left + safe.right) / 2f, boardRect(v).centerX(), 1f)
     }
 
+    /** The audit's smallest phone (320x569 dp, status bar and three navigation buttons): the board keeps its cells. */
+    @Test @Config(qualifiers = "w320dp-h569dp-port-xhdpi")
+    fun theSmallestPhoneKeepsItsTouchTargets() {
+        val v = TestViews.gameView(640, 1138, 6)
+        v.insetT = 48; v.insetB = 96
+        v.computeLayout()
+        val dp = v.resources.displayMetrics.density
+        assertEquals("the qualifier sets the density", 2f, dp, 0.01f)
+        assertTrue("cells ${v.cellSize / dp} dp", v.cellSize >= 44f * dp)
+        for (r in listOf(v.stickersBtnRect, v.settingsBtnRect, v.donutBoxRect)) {
+            assertTrue("$r", r.width() >= TOUCH_DP * dp - 0.5f && r.height() >= TOUCH_DP * dp - 0.5f)
+        }
+        for (r in listOf(v.stickersBtnRect, v.settingsBtnRect, v.donutBoxRect, v.counterRect, boardRect(v))) {
+            assertTrue("$r", r.left >= 0f && r.right <= v.surfaceW)
+            assertTrue("$r", r.top >= v.insetT && r.bottom <= v.surfaceH - v.insetB)
+        }
+    }
+
     @Test fun zeroSizeLeavesTheLayoutUntouched() {
         for ((w, h) in listOf(0 to 2400, 1080 to 0, 0 to 0)) {
             val v = TestViews.gameView()
@@ -369,6 +399,14 @@ class GameLayoutTest {
         }
     }
 
+    @Test @Config(sdk = [34])
+    fun aBoardAwayFromTheScreenEdgeLeavesTheBackSwipeAlone() {
+        val v = TestViews.gameView(2400, 1080, 6)
+        assertTrue(v.sideColumn)
+        assertTrue("the board ends well inside the screen", v.surfaceW - boardRect(v).right > 48f)
+        assertTrue(ViewCompat.getSystemGestureExclusionRects(v).isEmpty())
+    }
+
     private fun checkExclusion(expected: Boolean, w: Int = 1080, h: Int = 2400) {
         val v = TestViews.gameView(w, h, 6)
         val rects = ViewCompat.getSystemGestureExclusionRects(v)
@@ -397,10 +435,10 @@ class GameLayoutTest {
         val rects = mutableListOf<RectF>()
         rects += listOf(v.stickersBtnRect, v.settingsBtnRect, v.panelRect, v.stickerPanelRect,
             v.settingsCloseRect, v.settingsResetRect, v.settingsStickersRect, v.stickersCloseRect,
-            v.donutBoxRect, v.boxStrip.rect, v.settingsGrownRect, v.gateAnswerRect)
+            v.donutBoxRect, v.boxStrip.rect, v.counterRect, v.chipSlot, v.settingsGrownRect, v.gateAnswerRect)
         rects += v.settingsPageRects + v.settingsPageClose + v.gateKeyRects
         rects += v.soundRects + v.voiceRects + v.buzzRects + v.hintRects + v.gridRects + v.motionRects + v.stickerRects
-        return listOf(v.cellSize, v.boardLeft, v.boardTop, v.counterH, v.u, v.settingsSc) +
+        return listOf(v.cellSize, v.boardLeft, v.boardTop, v.u, v.settingsSc) +
             rects.map { it.toShortString() }
     }
 }

@@ -65,17 +65,25 @@ internal fun GameView.advancePrompt(now: Long) {
 
 internal fun GameView.savePrompt(p: Prompt) { prefs.picturePrompt = PicturePrompts.encode(p, promptsFinished) }
 
+/** The chip's width for each pixel of its height. */
+private const val CHIP_ASPECT = 2.05f
+
 /**
  * Lays out the counter row: the prompt chip on the left, then the counter [counterW] wide, the pair centred
- * under the board and kept inside the safe area. Sets [promptRect] (empty when hidden or when it does not fit)
- * and returns the counter's centre x.
+ * under the board and kept inside the safe area. In the side column the chip has its own place above the counter.
+ * Sets [promptRect] (empty when hidden or when it does not fit) and returns the counter's centre x.
  */
 internal fun GameView.layoutCounterRow(counterW: Float, top: Float, bottom: Float): Float {
-    val cx = boardLeft + board.cols * cellSize / 2f
+    val cx = counterRect.centerX()
     promptRect.setEmpty()
     if (tutorialActive) return cx
+    if (sideColumn) {
+        val h = min(chipSlot.height(), chipSlot.width() / CHIP_ASPECT)
+        if (h > 0f) promptRect.set(cx - h * CHIP_ASPECT / 2f, chipSlot.centerY() - h / 2f, cx + h * CHIP_ASPECT / 2f, chipSlot.centerY() + h / 2f)
+        return cx
+    }
     val h = min((bottom - top) * 0.80f, 84f * u)
-    val chipW = h * 2.05f
+    val chipW = h * CHIP_ASPECT
     val gap = 12f * u
     val minL = insetL + 12f * u
     val maxR = surfaceW - insetR - 12f * u

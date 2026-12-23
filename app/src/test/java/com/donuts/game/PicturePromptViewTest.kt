@@ -112,7 +112,8 @@ class PicturePromptViewTest {
         assertFalse(v.promptRect.isEmpty)
     }
 
-    @Test fun theChipSitsBesideTheCounterInsideTheScreenAtEverySize() {
+    /** Beside the counter under the board, or above the counter in the column of a wide screen. */
+    @Test fun theChipSitsByTheCounterInsideTheScreenAtEverySize() {
         for ((w, h) in listOf(1080 to 2400, 2400 to 1080, 720 to 1280, 2560 to 1600, 1600 to 2560)) {
             for (grid in listOf(6, 8)) {
                 val v = TestViews.gameView(w = w, h = h, grid = grid)
@@ -122,9 +123,13 @@ class PicturePromptViewTest {
                 val r = RectF(v.promptRect)
                 val tag = "${w}x$h grid $grid"
                 assertFalse(tag, r.isEmpty)
-                val boardBottom = v.boardTop + v.board.rows * v.cellSize
-                assertTrue(tag, r.left >= v.insetL && r.right <= v.surfaceW - v.insetR)
-                assertTrue(tag, r.top >= boardBottom && r.bottom <= v.boxStrip.rect.top)
+                if (v.sideColumn) {
+                    assertTrue(tag, r.left >= v.insetL && r.right <= v.boardLeft)
+                    assertTrue(tag, r.top >= v.stickersBtnRect.bottom && r.bottom <= v.counterRect.top)
+                } else {
+                    assertTrue(tag, r.left >= v.insetL && r.right <= v.surfaceW - v.insetR)
+                    assertTrue(tag, r.top >= v.boardTop + v.board.rows * v.cellSize && r.bottom <= v.boxStrip.rect.top)
+                }
                 assertTrue(tag, r.height() >= 40f * v.u)      // big enough to read at a glance
             }
         }

@@ -26,19 +26,21 @@ class PalLayoutTest {
             val tag = "${w}x$h grid $grid count $count"
             val pal = RectF(v.palRect)
             val digits = RectF(v.counterDigits)
-            val boardBottom = v.boardTop + v.board.rows * v.cellSize
+            // Under the board on an upright screen, in the column to its left on a wide one
+            val top = if (v.sideColumn) v.insetT.toFloat() else v.boardTop + v.board.rows * v.cellSize
+            val right = if (v.sideColumn) v.boardLeft else (v.surfaceW - v.insetR).toFloat()
             assertFalse(tag, pal.isEmpty)
             for (r in listOf(pal, digits)) {
-                assertTrue(tag, r.left >= v.insetL && r.right <= v.surfaceW - v.insetR)
-                assertTrue(tag, r.top >= boardBottom && r.bottom <= v.boxStrip.rect.top)
+                assertTrue(tag, r.left >= v.insetL && r.right <= right)
+                assertTrue(tag, r.top >= top && r.bottom <= v.boxStrip.rect.top)
             }
             assertTrue(tag, pal.right <= digits.left)
             if (!v.promptRect.isEmpty) assertFalse(tag, RectF.intersects(pal, v.promptRect))
             assertTrue(tag, pal.height() >= 40f * v.u)            // a face Steven can read at a glance
-            // The highest hop of any reaction, stretched, still stays under the board
+            // The highest hop of any reaction, stretched, stays under the board (in the side column: on the screen)
             val r = pal.height() / PAL_TALL
             val hopTop = pal.bottom - (pal.height() + PalMotion.MAX_LIFT * r) * PalMotion.MAX_STRETCH
-            assertTrue(tag, hopTop >= boardBottom)
+            assertTrue(tag, hopTop >= top)
         }
     }
 

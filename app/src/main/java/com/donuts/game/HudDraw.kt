@@ -121,17 +121,20 @@ internal fun GameView.drawPrettyButton(canvas: Canvas, rect: RectF, baseColor: I
 // Counter — digit-flip scoreboard
 // -----------------------------------------------------------------------
 internal fun GameView.drawCounter(canvas: Canvas, now: Long) {
-    val stripY = boardTop + board.rows * cellSize
-    val top    = stripY + 6f * u
-    val bottom = stripY + counterH
+    val top    = counterRect.top
+    val bottom = counterRect.bottom
     val midY   = (top + bottom) / 2f
-    val ph     = bottom - top
+    val numStr = displayedCount.toString()
+
+    // Everything is a share of the strip's height, or of less when a long number would be wider than its strip
+    textPaint.textSize = 0.72f * (bottom - top)
+    val fullW = (bottom - top) * (0.25f * PAL_HALF_W * 2f + 0.18f) + numStr.length * textPaint.measureText("0") * 1.08f
+    val ph    = (bottom - top) * min(1f, counterRect.width() / fullW)
 
     // One big figure; the donut pal beside it says what it counts without a word
     val digitSz = ph * 0.72f
     textPaint.textSize = digitSz
     val cellW   = textPaint.measureText("0") * 1.08f
-    val numStr  = displayedCount.toString()
     val palR    = ph * 0.25f
     val palW    = palR * PAL_HALF_W * 2f
     val iconGap = ph * 0.18f

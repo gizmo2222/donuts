@@ -7,6 +7,9 @@ import kotlin.math.*
 // Where everything sits: board, HUD and the two panels.
 // Part of GameView: these are extension functions on it, split out of GameView.kt.
 
+/** The least a finger needs, in dp: what Android asks of a touch target, and of a donut before its size is offered. */
+internal const val TOUCH_DP = 48f
+
 internal fun GameView.computeLayout() {
     val w = surfaceW.toFloat(); val h = surfaceH.toFloat()
     if (w == 0f || h == 0f) return
@@ -16,46 +19,30 @@ internal fun GameView.computeLayout() {
     // Safe area: never lay content under the status bar, gesture bar, or a cutout.
     val safeL = insetL.toFloat();    val safeT = insetT.toFloat()
     val safeW = w - insetL - insetR; val safeH = h - insetT - insetB
-    val margin = 12f * u
+    val plan = ScreenPlan(safeL, safeT, safeW, safeH, u)
+    sideColumn = plan.beside
+    cellSize   = plan.boardPx / board.cols
+    boardLeft  = plan.boardLeft
+    boardTop   = plan.boardTop
+    counterRect.set(plan.chromeLeft, plan.counterTop, plan.chromeRight, plan.counterBottom)
+    chipSlot.set(plan.chromeLeft, plan.chipTop, plan.chromeRight, plan.chipBottom)
+    boxStrip.rect.set(plan.chromeLeft, plan.boxTop, plan.chromeRight, plan.boxBottom)
 
-    // Chrome in design-dp: one quiet button row above the board, one number below it
-    val btnH      = 56f * u
-    val baseGap   = 10f * u
-    val baseCtrH  = 88f * u
-    val baseStrip = 64f * u     // the donut-box strip under the counter
-
-    // Board: fills the safe width, but never taller than the space left after the
-    // button row above and the counter below. Sized from the base chrome, so spare
-    // height never widens it.
-    val boardPx = LayoutMath.boardSide(safeW - margin * 2f, safeH - margin * 2f - (btnH + baseGap) - baseCtrH - baseStrip)
-    cellSize  = boardPx / board.cols
-    boardLeft = safeL + (safeW - boardPx) / 2f
-
-    // Spare height (tall phones) goes to the chrome: bigger counter, taller strip, a wider gap
-    val spare     = safeH - margin * 2f - (btnH + baseGap + boardPx + baseCtrH + baseStrip)
-    counterH      = baseCtrH + LayoutMath.spareShare(spare, 0.25f, 32f * u)
-    val stripH    = baseStrip + LayoutMath.spareShare(spare, 0.25f, 28f * u)
-    val btnGap    = baseGap + LayoutMath.spareShare(spare, 0.15f, 16f * u)
-    val btnBlockH = btnH + btnGap
-
-    // Centre the whole block (buttons + board + counter) inside the safe area
-    val totalBlockH = btnBlockH + boardPx + counterH + stripH
-    boardTop = safeT + (safeH - totalBlockH) / 2f + btnBlockH
-
-    // HUD: stickers at the board's left edge, settings at its right edge
-    val btnY = boardTop - btnH - btnGap
-    stickersBtnRect = RectF(boardLeft, btnY, boardLeft + btnH, btnY + btnH)
-    settingsBtnRect = RectF(boardLeft + boardPx - btnH, btnY, boardLeft + boardPx, btnY + btnH)
+    // HUD: stickers at the left end of the button row, settings at its right end
+    val btnH = plan.buttonPx; val btnY = plan.buttonTop
+    stickersBtnRect = RectF(plan.chromeLeft, btnY, plan.chromeLeft + btnH, btnY + btnH)
+    settingsBtnRect = RectF(plan.chromeRight - btnH, btnY, plan.chromeRight, btnY + btnH)
     // The party meter: a chunky pill centred between the two buttons
     val meterGap = 14f * u; val meterH = btnH * 0.5f
     val meterW = min(240f * u, settingsBtnRect.left - stickersBtnRect.right - meterGap * 2f)
-    val meterCx = boardLeft + boardPx / 2f; val meterCy = btnY + btnH / 2f
+    val meterCx = (plan.chromeLeft + plan.chromeRight) / 2f; val meterCy = btnY + btnH / 2f
     if (meterW > meterH * 2f) partyMeterRect.set(meterCx - meterW / 2f, meterCy - meterH / 2f, meterCx + meterW / 2f, meterCy + meterH / 2f)
     else partyMeterRect.setEmpty()
 
-    boxStrip.rect.set(boardLeft, boardTop + boardPx + counterH, boardLeft + boardPx, boardTop + boardPx + counterH + stripH)
+    // A size whose donuts would be smaller than a finger is not offered here; the biggest donuts always are
+    for (i in gridOptions.indices) gridOffered[i] = i == 0 || plan.boardPx / gridOptions[i] >= TOUCH_DP * uiScale.density
 
-    excludeBackSwipe(boardPx)
+    excludeBackSwipe(plan.boardPx)
     layoutSettingsPanel(safeL, safeT, safeW, safeH)
     layoutStickersPanel(safeL, safeT, safeW, safeH)
     buildSprites()
@@ -242,9 +229,12 @@ internal fun GameView.excludeBackSwipe(boardPx: Float, aroundY: Float = boardTop
     // Without the max, float rounding could put the upper bound under the lower one
     val top   = (aroundY - tall / 2f).coerceIn(boardTop, max(boardTop, boardTop + boardPx - tall)).roundToInt()
     val bottom = top + tall.roundToInt()
-    ViewCompat.setSystemGestureExclusionRects(this, listOf(
-        Rect(0, top, strip, bottom),
-        Rect(surfaceW - strip, top, surfaceW, bottom)))
+    // Only where a chain can start or end near the edge; beside a column or in the middle of a wide screen it can't
+    val near = TOUCH_DP * uiScale.density
+    val edges = ArrayList<Rect>(2)
+    if (boardLeft < near) edges += Rect(0, top, strip, bottom)
+    if (surfaceW - boardLeft - boardPx < near) edges += Rect(surfaceW - strip, top, surfaceW, bottom)
+    ViewCompat.setSystemGestureExclusionRects(this, edges)
 }
 
 /** The finger is at [y]: move the back-swipe strips along once it has gone a little way. */

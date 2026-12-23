@@ -30,7 +30,10 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var cellSize  = 0f
     internal var boardLeft = 0f
     internal var boardTop  = 0f
-    internal var counterH  = 0f
+    /** True when the counter, prompt and donut box stand in a column beside the board (wide screens). */
+    internal var sideColumn  = false
+    internal val counterRect = RectF()      // the strip the counter is drawn in
+    internal val chipSlot    = RectF()      // the prompt chip's own place in the side column; empty otherwise
 
     // Density-independent unit: pixels per design-dp, boosted a little on large screens
     // so chrome and text grow with the device instead of staying phone-sized.
@@ -80,6 +83,8 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal val onOffLabels = arrayOf("On", "Off")
     internal val hintOptions = longArrayOf(5_000L, 0L)
     internal val gridOptions = Prefs.GRID_SIZES
+    /** False for a size whose donuts would be too small for a finger on this screen (see computeLayout). */
+    internal val gridOffered = BooleanArray(gridOptions.size) { true }
     // 6x6 donuts are big, 8x8 are small; the grid size tells a parent that "Small" means more of them
     internal val gridLabels  = arrayOf("Big  6×6", "Small  8×8")
     internal val motionLabels = arrayOf("Bouncy", "Calm")

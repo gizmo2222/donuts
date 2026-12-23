@@ -36,7 +36,8 @@ internal fun GameView.drawFloatLabels(canvas: Canvas, now: Long) {
         textOutlinePaint.letterSpacing = 0.08f
         textOutlinePaint.strokeWidth   = 4f * u
         val halfW = textOutlinePaint.measureText(fl.text) / 2f + 2f * u
-        val cx = LayoutMath.clampCenter(fl.cx, halfW, boardLeft, boardLeft + board.cols * cellSize)
+        // Inside the board, or the board and the column beside it: the prompt's "YAY!" rises there
+        val cx = LayoutMath.clampCenter(fl.cx, halfW, min(boardLeft, counterRect.left), boardLeft + board.cols * cellSize)
         canvas.save()
         canvas.translate(cx, fl.cy - rise)
         // Shadow
