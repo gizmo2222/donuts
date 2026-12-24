@@ -35,6 +35,9 @@ internal fun GameView.drawStickerArt(canvas: Canvas, i: Int, cx: Float, cy: Floa
     }
 }
 
+/** The chain and tray pictures reach further to the sides than the others. */
+internal fun isWideSticker(i: Int) = i in 3..8
+
 /** Wrapping paper for the presents, one per tile in turn: pink, blue, purple, green. */
 internal val GIFT_WRAP = intArrayOf(
     Color.rgb(236, 84, 112), Color.rgb(64, 146, 232), Color.rgb(148, 98, 228), Color.rgb(36, 176, 146))
@@ -96,15 +99,19 @@ internal fun GameView.drawStickerGift(canvas: Canvas, i: Int, rect: RectF, now: 
     strokePaint.alpha = 255; fillPaint.alpha = 255
 }
 
+/** How far a chain picture's donuts sit from its middle, and their radius; shares of the picture's size. */
+internal const val CHAIN_ART_REACH = 0.62f
+internal const val CHAIN_ART_DONUT = 0.20f
+
 // A string with a donut at each end and the chain length in the middle
 internal fun GameView.drawChainArt(canvas: Canvas, cx: Float, cy: Float, size: Float, label: String) {
-    val half = size * 0.62f
+    val half = size * CHAIN_ART_REACH; val r = size * CHAIN_ART_DONUT
     chainOutlinePaint.strokeWidth = size * 0.11f; chainOutlinePaint.color = ink(230)
     canvas.drawLine(cx - half, cy, cx + half, cy, chainOutlinePaint)
     chainLinePaint.strokeWidth = size * 0.05f; chainLinePaint.color = Color.WHITE
     canvas.drawLine(cx - half, cy, cx + half, cy, chainLinePaint)
-    drawPiece(canvas, cx - half, cy, size * 0.20f, DonutType.MATCHA, false)
-    drawPiece(canvas, cx + half, cy, size * 0.20f, DonutType.MATCHA, false)
+    drawPiece(canvas, cx - half, cy, r, DonutType.MATCHA, false)
+    drawPiece(canvas, cx + half, cy, r, DonutType.MATCHA, false)
     drawOutlinedText(canvas, label, cx, cy, size * 0.62f, Color.WHITE)
 }
 

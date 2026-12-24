@@ -2,6 +2,7 @@ package com.donuts.game
 
 import org.junit.Assert.*
 import org.junit.Test
+import kotlin.math.hypot
 
 /** Where picture and name go on a sticker, friend or topping tile ([TileLook]). Plain JUnit. */
 class TileLookTest {
@@ -41,6 +42,44 @@ class TileLookTest {
             assertEquals("$side: off the middle", side / 2f, middle, side * 0.02f)
             assertTrue("$side: outside the tile", middle - half >= 0f && middle + half <= side)
         }
+    }
+
+    /** A donut's drawn radius with its outline, in the radius it is given. */
+    private val outlined = 1.06f
+
+    @Test fun theTickLeavesTheEndOfAChainPictureFree() {
+        for (side in 20..140) {
+            val look = TileLook(side.toFloat(), 1f)
+            val size = look.stickerArt(wide = true); val tick = look.tick(1f)
+            val across = side / 2f - size * CHAIN_ART_REACH - tick * TICK_IN       // between the middles, from the right
+            val down = side * 0.43f - look.artUp - tick * TICK_IN                  // and from the top
+            val free = hypot(across, down) - size * CHAIN_ART_DONUT * outlined - tick * (1f + TICK_RIM)
+            assertTrue("$side: the tick covers the donut by ${-free}", free >= 0f)
+        }
+    }
+
+    @Test fun aChainPictureStaysInsideItsTile() {
+        for (side in 20..140) {
+            val reach = TileLook(side.toFloat(), 1f).stickerArt(wide = true) * (CHAIN_ART_REACH + CHAIN_ART_DONUT * outlined)
+            assertTrue("$side: out by ${reach - side / 2f}", reach <= side / 2f)
+        }
+    }
+
+    @Test fun onlyTheWidePicturesKeepTheirSizeOnTheTiniestTiles() {
+        for (side in 20..45) {
+            val look = TileLook(side.toFloat(), 1f)
+            assertTrue("$side", look.stickerArt(wide = false) > look.stickerArt(wide = true))
+        }
+        for (side in 46..140) {
+            val look = TileLook(side.toFloat(), 1f)
+            assertEquals("$side", look.stickerArt(wide = false), look.stickerArt(wide = true), 0f)
+        }
+    }
+
+    @Test fun aLargeTilesTickIsEightDesignDp() {
+        assertEquals(8f, TileLook(110f, 1f).tick(1f), 0f)
+        assertEquals(12f, TileLook(165f, 1f).tick(1.5f), 0f)
+        assertTrue(TileLook(62f, 1f).tick(1f) < 8f)
     }
 
     @Test fun theLookFollowsTheScreensDensity() {

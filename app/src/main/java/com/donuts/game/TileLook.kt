@@ -12,13 +12,23 @@ private const val TWO_LINE_TILE = 82f
 /** On a tile narrower than this (dp) two lines of text leave the picture under 0.6 of its size: no name there. */
 private const val NAMELESS_TILE = 46f
 
+/** The size of a sticker's picture, as a share of its tile. */
+private const val STICKER_ART = 0.58f
+
+/** Radius of a small sticker's tick, as a share of its tile: a larger one covers the end of a chain picture. */
+private const val TILE_TICK = 0.075f
+
+/** From the tick's middle to the tile's top and right edges, and the dark rim around it; both in ticks. */
+internal const val TICK_IN  = 1.5625f
+internal const val TICK_RIM = 0.1875f
+
 /**
  * Where the picture and the name go on a sticker, friend or topping tile. [side] is in px, [dp] the pixels in
  * one dp. A name is 0.15 of its tile but never under [LABEL_MIN_DP]; on a tile too narrow for that a name may
  * take two lines, and every picture shrinks a little and moves up to make room. The very smallest tiles show
  * the picture alone, larger and in the middle; TalkBack still says the name.
  */
-internal class TileLook(side: Float, dp: Float) {
+internal class TileLook(private val side: Float, dp: Float) {
     val textSize = max(side * 0.15f, LABEL_MIN_DP * dp)
     val named = side >= NAMELESS_TILE * dp
     val twoLines = named && side < TWO_LINE_TILE * dp
@@ -28,6 +38,12 @@ internal class TileLook(side: Float, dp: Float) {
     val artScale = if (!named) 1.25f else if (twoLines) min(1f, artRoom / (side * 0.6f)) else 1f
     /** How far above its usual place the picture sits, px; below it (negative) when there is no name. */
     val artUp = if (!named) -side * 0.07f else if (twoLines) max(0f, side * 0.38f - artRoom / 2f) else 0f
+
+    /** The size a sticker's picture is drawn at, px. A [wide] one reaches across its tile already and never grows. */
+    fun stickerArt(wide: Boolean) = side * STICKER_ART * (if (wide) min(1f, artScale) else artScale)
+
+    /** Radius of the tick on an earned sticker, px: 8 design dp of [u] px, less on a small tile. */
+    fun tick(u: Float) = min(8f * u, side * TILE_TICK)
 }
 
 /** The name at the foot of a tile: white with a dark cartoon outline, so it reads on the pale tiles too. */

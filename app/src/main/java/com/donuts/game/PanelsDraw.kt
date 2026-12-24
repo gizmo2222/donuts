@@ -136,14 +136,13 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
         if (earned) {
             val look = tileLook
             // Art in the same outline style as the pieces
-            drawStickerArt(canvas, i, cx, cy - rect.height() * 0.07f - look.artUp, rect.height() * 0.58f * look.artScale)
+            drawStickerArt(canvas, i, cx, cy - rect.height() * 0.07f - look.artUp, look.stickerArt(isWideSticker(i)))
             // Name — bottom
             // White with a dark cartoon outline, so it reads on the pale tiles (yellow, mint) too
             drawTileName(canvas, STICKER_NAMES[i], rect, look)
-            // Earned checkmark badge — inside the tile's top right corner
-            val br2 = min(8f * u, rect.width() * 0.11f); val inset = 3f * u + 1.5f * u
-            val bx = rect.right - br2 - inset; val by = rect.top + br2 + inset
-            drawCheckBadge(canvas, bx, by, br2, rim = 1.5f * u, rimAlpha = 220, textScale = 1.4f)
+            // Earned checkmark badge — inside the tile's top right corner, clear of the picture
+            val tick = look.tick(u); val tickIn = tick * TICK_IN
+            drawCheckBadge(canvas, rect.right - tickIn, rect.top + tickIn, tick, rim = tick * TICK_RIM, rimAlpha = 220, textScale = 1.4f)
         } else {
             drawStickerGift(canvas, i, rect, now)
         }
