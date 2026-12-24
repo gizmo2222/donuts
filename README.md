@@ -109,10 +109,18 @@ means it is correct; `keystore password was incorrect` means it is not.
    (the Play Families check of the release manifest and libraries: vibrate the only permission, no advertising
    ID, no network, no ad, analytics or purchase SDK) and stops before building if that fails.
 4. Run `.\gradlew.bat publishReleaseBundle` to upload the bundle to the closed testing track (`alpha`) and roll
-   it out to testers. Without the service-account key (below), upload by hand instead: Play Console, Donuts
-   for Steven, then Test and release, then Testing, then Closed testing. Create a new release, upload the
-   `.aab`, write the release notes, review, roll out.
+   it out to testers. Look at **Publishing overview** in Play Console first: an upload from the command line cancels
+   a review that is still running and sends everything in again. Without the service-account key (below), upload by
+   hand instead: Play Console, Donuts for Steven, then Test and release, then Testing, then Closed testing. Create a
+   new release, upload the `.aab`, write the release notes, review, roll out.
 5. Commit and push the version bump.
+
+Internal testing is a separate track and keeps its old build until you replace it. To put the closed testing build
+there too, run this with that build's version code (the check in step 4 applies here as well):
+
+```powershell
+.\gradlew.bat promoteReleaseArtifact --from-track alpha --promote-track internal --version-code 40 --release-status completed
+```
 
 ### Upload to Google Play from the command line
 
