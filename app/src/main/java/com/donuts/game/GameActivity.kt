@@ -1,6 +1,7 @@
 package com.donuts.game
 
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.ComponentActivity
 
@@ -49,11 +50,13 @@ class GameActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         gameView.voice = VoiceEngine(this)
+        gameView.wakeWindDown(SystemClock.elapsedRealtime())
     }
 
     override fun onStop() {
         (gameView.voice as? VoiceEngine)?.release()
         gameView.voice = null
+        gameView.windDownAwayMs = SystemClock.elapsedRealtime()      // the rest reminder counts a long break as one
         super.onStop()
     }
 

@@ -106,6 +106,17 @@ internal fun GameView.popWords(result: ChainResult): String {
     return "$n ${kindOf(result.chainCells)} donuts popped" + (if (more > 0) ", and $more more." else ".")
 }
 
+/** The chain that stands without a finger, told when something beside its donuts is pressed; null once it is gone. */
+internal fun GameView.chainWords(): String? {
+    val (r, c) = dragChain.lastOrNull() ?: return null
+    val on = when {
+        chainLooped         -> "Double-tap a donut in the ring to pop."
+        dragChain.size >= 3 -> "Double-tap the last one to pop. ${waysOn()}"
+        else                -> waysOn()
+    }
+    return "Your chain: ${donutsWord(dragChain.size)}, ${kindOf(dragChain)}, the last in row ${r + 1}, column ${c + 1}. $on"
+}
+
 /** The hint on the board in words; null without one. */
 internal fun GameView.hintWords(): String? = hintCells.takeIf { it.isNotEmpty() }?.let { cells ->
     "Hint: ${kindOf(cells)}, " + cells.joinToString(", ") { (r, c) -> "row ${r + 1} column ${c + 1}" } + "."

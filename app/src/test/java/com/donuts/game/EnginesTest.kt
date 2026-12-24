@@ -83,6 +83,23 @@ class EnginesTest {
     }
 
     @Test
+    fun oneSoundThatCannotBeWrittenLeavesTheOthersPlaying() {
+        loaded().stop()
+        val files = soundFiles()
+        val lost = files.first { it.name == "blip1.wav" }
+        files.forEach { it.delete() }
+        val inTheWay = File(lost.parentFile, "blip1.part").apply { mkdir() }
+        File(inTheWay, "full").writeText("x")
+        try {
+            loaded().stop()
+            assertEquals((files.map { it.name } - lost.name).toSet(),
+                soundFiles().map { it.name }.filter { it.endsWith(".wav") }.toSet())
+        } finally {
+            inTheWay.deleteRecursively()
+        }
+    }
+
+    @Test
     fun playingWithSoundAndHapticsOffAndOnWorks() {
         for (enabled in listOf(false, true)) {
             val v = TestViews.gameView()

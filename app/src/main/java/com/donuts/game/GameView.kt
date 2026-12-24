@@ -202,6 +202,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var windDownPlayedMs = 0L
     internal var windDownShown    = false
     internal var windDownFrameMs  = -1L
+    internal var windDownActedMs  = 0L     // the last touch, as it stood at that frame
     internal var windDownAwayMs   = -1L
     internal var allStickersParty = false     // "all 12" banner waits until the sticker fly lands
 
@@ -429,6 +430,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     /** Speaks a line through TalkBack; tests put their own in to read what was said. */
     @Suppress("DEPRECATION")   // API 36 prefers live regions, which a canvas has no views for; the call still works
     internal var accessVoice: (String) -> Unit = { announceForAccessibility(it) }
+    internal var accessWasOn  = false      // whether a service was listening at the last look (tickAccess)
     internal var accessTickMs = 0L
     internal val accessRefresh = Runnable { access.refresh() }
 
@@ -512,7 +514,6 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
         stir()
     }
 
-    /** On screen again, or gone from it: the board drops in, or its donuts are banked. */
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         soundEngine.start()
@@ -523,16 +524,15 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
         super.onDetachedFromWindow()
     }
 
+    /** On screen again, or gone from it: the board drops in, or its donuts are banked. */
     public override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         val now = SystemClock.elapsedRealtime()
         if (visibility == VISIBLE) {
             boardEntryMs = now
-            wakeWindDown(now)
             stir(now)
         } else {
             saveSession()
-            windDownAwayMs = now
         }
     }
 

@@ -192,6 +192,52 @@ class BoardAccessTest : GameInputTestBase() {
     }
 
     @Test
+    fun aPressBesideTheDonutsTellsTheStandingChainAndKeepsIt() {
+        val v = listening()
+        TestViews.frames(v, TestViews.canvas(v), 1)      // the counter and the goal get their places when they are drawn
+        val beside = setOf(ACCESS_COUNTER, ACCESS_PROMPT, ACCESS_BOARD)
+        fun nodes() = v.accessNodes().filter { it.id in beside }
+        assertTrue("nothing to press without a chain", nodes().none { it.clickable })
+        press(v, 0, 0); press(v, 0, 1)
+        assertTrue(nodes().map { it.id }.containsAll(listOf(ACCESS_COUNTER, ACCESS_BOARD)))
+        for (n in nodes()) {
+            said.clear()
+            assertTrue(v.access.performAction(n.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals(listOf("Your chain: 2 donuts, strawberry, the last in row 1, column 2. Next: right."), said)
+            assertEquals(listOf(Pair(0, 0), Pair(0, 1)), v.dragChain.toList())
+            assertEquals("no button", "android.view.View", v.access.createAccessibilityNodeInfo(n.id)!!.className)
+        }
+        press(v, 0, 2)
+        v.access.performAction(ACCESS_COUNTER, AccessibilityNodeInfo.ACTION_CLICK, null)
+        assertTrue(said.last(), said.last().contains("Double-tap the last one to pop."))
+        press(v, 0, 2)
+        assertEquals("and it still pops", AnimPhase.POPPING, v.animPhase)
+    }
+
+    @Test
+    fun noHintIsPickedBehindAnOpenPanel() {
+        val v = listening()
+        v.settingsOpen = true
+        v.lastActionMs = TestViews.now() - v.prefs.hintDelayMs
+        v.updateHint(TestViews.now())
+        assertTrue(v.hintCells.isEmpty())
+        v.settingsOpen = false
+        v.updateHint(TestViews.now())
+        assertTrue(v.hintCells.isNotEmpty())
+    }
+
+    @Test
+    fun aHintThatStoodBeforeTalkBackCameOnIsTold() {
+        val v = planted().also { v -> v.accessVoice = { said += it } }
+        v.hintCells = listOf(Pair(0, 0), Pair(0, 1), Pair(0, 2))
+        tick(v)
+        assertTrue(said.isEmpty())
+        talkBackOn()
+        tick(v); tick(v)
+        assertTrue(said.toString(), said.any { it.startsWith("Hint: strawberry") })
+    }
+
+    @Test
     fun aHintIsToldInWords() {
         val v = listening()
         v.hintCells = listOf(Pair(0, 0), Pair(0, 1), Pair(0, 2))

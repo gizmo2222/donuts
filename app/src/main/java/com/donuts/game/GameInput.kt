@@ -413,9 +413,14 @@ private fun GameView.takeOverByDrag(event: MotionEvent, now: Long) {
         val x = event.getX(i); val y = event.getY(i)
         val from = chainPointer.waits(id, x, y, touchSlop) ?: continue
         if (!inBounds(cellRow(y), cellCol(x))) continue
+        // While the first finger still counted this one may have crossed several donuts. A chain grows a donut at a
+        // time, so one begun where it landed would never catch up: then it begins where the finger is now.
+        val far = abs(cellRow(y) - cellRow(from.second)) > 1 || abs(cellCol(x) - cellCol(from.first)) > 1
+        val startX = if (far) x else from.first
+        val startY = if (far) y else from.second
         letGo()
         chainPointer.onDown(id, from.first, from.second, now)
-        if (animPhase == AnimPhase.IDLE) handleDown(from.first, from.second)
+        if (animPhase == AnimPhase.IDLE) handleDown(startX, startY)
         return
     }
 }
@@ -453,7 +458,8 @@ private fun GameView.touchHud(action: Int, x: Float, y: Float, now: Long): Boole
     }
     if (hudDownHit == 0) return false
     val held = hudDownHit
-    val over = hudHit(x, y) == held
+    // Until the finger has really moved it is still on its button, even where its middle rolls over the rim
+    val over = hudHit(x, y) == held || !chainPointer.dragging
     if (action != MotionEvent.ACTION_MOVE || !over) hudDownHit = 0
     if (action == MotionEvent.ACTION_UP && over) {
         if (held == 1) stickersOpen = true else { showSettingsPage(SETTINGS_KID); settingsOpen = true }
@@ -524,7 +530,7 @@ internal fun GameView.handleTouch(event: MotionEvent): Boolean {
     if (action == MotionEvent.ACTION_DOWN && resumeLift(px, py)) return true
 
     if (panel) { touchPanel(action, px, py); return true }
-    if (action == MotionEvent.ACTION_CANCEL) noteStrayBack(now)
+    if (act == MotionEvent.ACTION_CANCEL) noteStrayBack(now)      // the whole touch, not one lifted palm
     if (touchHud(action, px, py, now)) return true
     if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) followEdge(py)
 

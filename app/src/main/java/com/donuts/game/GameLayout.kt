@@ -210,21 +210,24 @@ internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Flo
 }
 
 /**
- * Keeps the system back swipe off the screen edges beside the board, so a chain can start there. The system honours
- * at most 200 dp a side, so the strips follow the finger ([aroundY]); before the first touch they sit mid-board.
+ * Keeps the system back swipe off the donuts near the screen's edges, so a chain can start there. The bare strip
+ * between the board and the edge stays the system's: a second swipe from there always leaves ([StrayBack] drops the
+ * first). The system honours at most 200 dp a side, so the rects follow the finger ([aroundY]); before the first touch
+ * they sit mid-board.
  */
 internal fun GameView.excludeBackSwipe(boardPx: Float, aroundY: Float = boardTop + boardPx / 2f) {
     edgeY = aroundY
-    val strip = (24f * u).roundToInt()
     val tall  = min(boardPx, 200f * resources.displayMetrics.density)
     // Without the max, float rounding could put the upper bound under the lower one
     val top   = (aroundY - tall / 2f).coerceIn(boardTop, max(boardTop, boardTop + boardPx - tall)).roundToInt()
     val bottom = top + tall.roundToInt()
     // Only where a chain can start or end near the edge; beside a column or in the middle of a wide screen it can't
     val near = TOUCH_DP * uiScale.density
+    val boardRight = boardLeft + boardPx
     val edges = ArrayList<Rect>(2)
-    if (boardLeft < near) edges += Rect(0, top, strip, bottom)
-    if (surfaceW - boardLeft - boardPx < near) edges += Rect(surfaceW - strip, top, surfaceW, bottom)
+    if (boardLeft < near) edges += Rect(boardLeft.roundToInt(), top, near.roundToInt(), bottom)
+    if (surfaceW - boardRight < near)
+        edges += Rect((surfaceW - near).roundToInt(), top, boardRight.roundToInt(), bottom)
     ViewCompat.setSystemGestureExclusionRects(this, edges)
 }
 

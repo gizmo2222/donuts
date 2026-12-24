@@ -17,6 +17,7 @@ class WindDownViewTest : GameInputTestBase() {
         v.prefs.windDownMin = min
         v.windDownPlayedMs = min * 60_000L - 10L
         v.windDownFrameMs = TestViews.now()
+        v.windDownActedMs = TestViews.now()
         v.lastActionMs = TestViews.now()
         return v
     }
@@ -93,6 +94,7 @@ class WindDownViewTest : GameInputTestBase() {
         val v = almostDue()
         v.windDownPlayedMs = 0L
         v.lastActionMs = TestViews.now() - WindDown.ACTIVE_MS - 1
+        v.windDownActedMs = v.lastActionMs
         TestViews.frames(v, TestViews.canvas(v), 5)
         assertEquals(0L, v.windDownPlayedMs)
     }
@@ -133,6 +135,20 @@ class WindDownViewTest : GameInputTestBase() {
         w.restoreState(out)
         assertEquals(123_456L, w.windDownPlayedMs)
         assertTrue(w.windDownShown)
+    }
+
+    @Test
+    fun theTimeARestingScreenDrawsNothingCountsToo() {
+        val v = TestViews.quietView()
+        v.prefs.windDownMin = 15
+        val c = TestViews.canvas(v)
+        v.lastActionMs = TestViews.now()
+        TestViews.frame(v, c)
+        val before = v.windDownPlayedMs
+        TestViews.advance(40_000)
+        v.lastActionMs = TestViews.now()
+        TestViews.frame(v, c)
+        assertEquals(40_000L, v.windDownPlayedMs - before)
     }
 
     @Test

@@ -45,7 +45,10 @@ internal fun GameView.accessNodes(): List<AccessNode> {
 internal fun GameView.tickAccess(now: Long) {
     if (now - accessTickMs < ACCESS_TICK_MS) return
     accessTickMs = now
-    if (!accessOn()) return
+    val on = accessOn()
+    if (on && !accessWasOn) tell(hintWords(), now)      // a hint that already stood when the service came on
+    accessWasOn = on
+    if (!on) return
     post(accessRefresh)
     accessNews.take(now, animPhase == AnimPhase.IDLE)?.let { accessVoice(it) }
 }
@@ -67,11 +70,20 @@ private fun GameView.hudNodes(out: MutableList<AccessNode>) {
         dropChain(); settingsPressMs = SystemClock.elapsedRealtime(); showSettingsPage(SETTINGS_KID); settingsOpen = true
     })
     val counter = RectF(palRect).apply { union(counterDigits) }
-    if (!counter.isEmpty) out += accessNode(ACCESS_COUNTER, donutsWord(displayedCount), counter)
+    // Android turns a double-tap on something without a press into a real tap there, and that would let a standing
+    // chain go without a word. So while one stands, a press beside its donuts tells it.
+    val tellChain: (() -> Unit)? = if (dragChain.isEmpty()) null else ({ chainWords()?.let { accessVoice(it) } })
+    val press = if (tellChain == null) null else "hear the chain"
+    if (!counter.isEmpty)
+        out += accessNode(ACCESS_COUNTER, donutsWord(displayedCount), counter, act = tellChain, press = press)
     val p = prompt
-    if (p != null && !promptRect.isEmpty) out += accessNode(ACCESS_PROMPT, promptWords(p), promptRect)
+    if (p != null && !promptRect.isEmpty)
+        out += accessNode(ACCESS_PROMPT, promptWords(p), promptRect, act = tellChain, press = press)
     val area = RectF(boardLeft, boardTop, boardLeft + board.cols * cellSize, boardTop + board.rows * cellSize)
-    if (!area.isEmpty) { out += accessNode(ACCESS_BOARD, boardWords(), area); boardNodes(out) }
+    if (!area.isEmpty) {
+        out += accessNode(ACCESS_BOARD, boardWords(), area, act = tellChain, press = press)
+        boardNodes(out)
+    }
 }
 
 internal fun donutsWord(n: Int): String = if (n == 1) "1 donut" else "$n donuts"
@@ -212,6 +224,8 @@ internal fun GameView.tell(words: String?, now: Long) { if (words != null && acc
 
 /** A press that changed its own button says so at once; the donuts report themselves (BoardAccess.kt). */
 internal fun GameView.tellChange(n: AccessNode) {
+    // The press that confirmed "New game?" or "Sure?" has closed the page: what it did is told, not its old button
+    if (!settingsOpen && n.id in ACCESS_SETTINGS_BASE until ACCESS_STICKERS_BASE) return
     if (n.id < ACCESS_CELL) accessVoice(if (n.selected) "${n.label}, selected" else n.label)
 }
 

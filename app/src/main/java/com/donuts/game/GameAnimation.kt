@@ -16,15 +16,13 @@ private val CASCADE_WORDS = listOf("Again!", "Wow!", "Hooray!", "Yippee!", "Amaz
 internal fun GameView.updateHint(now: Long) {
     val delay = prefs.hintDelayMs
     if (tutorialActive || showSomeoneMs >= 0 || friendFlyMs >= 0 || toppingFlyMs >= 0 || delay == 0L || animPhase != AnimPhase.IDLE || dragChain.isNotEmpty()) return
-    if (now - lastActionMs >= delay) {
-        if (hintCells.isEmpty()) {
-            val want = prompt?.takeUnless { it.complete }?.type?.let { DonutType.values().getOrNull(it) }
-            hintCells = HintRules.pick(board, want, hintRandom); hintPulseMs = stillness.idle(now)
-            if (!panelBusy()) stir(now)      // a hint gets its full time on a screen that was about to rest
-            if (!panelBusy()) tell(hintWords(), now)
-        }
-    } else {
+    if (now - lastActionMs < delay) {
         hintCells = emptyList()
+    } else if (hintCells.isEmpty() && !panelBusy()) {      // behind a panel nobody would see it or hear of it
+        val want = prompt?.takeUnless { it.complete }?.type?.let { DonutType.values().getOrNull(it) }
+        hintCells = HintRules.pick(board, want, hintRandom); hintPulseMs = stillness.idle(now)
+        stir(now)                                          // it gets its full time on a screen that was about to rest
+        tell(hintWords(), now)
     }
 }
 
@@ -408,9 +406,11 @@ internal fun GameView.checkStickers(now: Long) {
     if (prefs.hapticEnabled) hapticEngine.milestone()
 }
 
-// A pending Show someone card appears once the sticker (or friend) has landed and no panel is up
+// A pending Show someone card appears once the sticker (or friend) has landed, no panel is up and no chain or finger
+// is on the board: the card would take the chain away from under the finger
 internal fun GameView.advanceShowSomeone(now: Long) {
-    if (showSomeonePending == SHOW_NONE || showSomeoneMs >= 0 || stickerFlyMs >= 0 || friendFlyMs >= 0 || toppingFlyMs >= 0 || panelBusy()) return
+    if (showSomeonePending == SHOW_NONE || showSomeoneMs >= 0 || stickerFlyMs >= 0 || friendFlyMs >= 0 || toppingFlyMs >= 0 || panelBusy() ||
+        dragChain.isNotEmpty() || fingerHeld) return
     showSomeoneKind = showSomeonePending; showSomeonePending = SHOW_NONE
     showSomeoneMs = now
     stir(now)
@@ -474,8 +474,8 @@ internal fun GameView.advancePartyMeter(now: Long) {
 // The rest reminder: count play time, and once it is up wait for a quiet board (nothing moving,
 // no finger down, no celebration, card or panel) before the gentle card is queued
 internal fun GameView.advanceWindDown(now: Long) {
-    windDownPlayedMs = WindDown.step(windDownPlayedMs, windDownFrameMs, now, lastActionMs)
-    windDownFrameMs = now
+    windDownPlayedMs = WindDown.step(windDownPlayedMs, windDownFrameMs, now, windDownActedMs)
+    windDownFrameMs = now; windDownActedMs = lastActionMs
     if (!WindDown.due(windDownPlayedMs, prefs.windDownMin, windDownShown)) return
     if (animPhase != AnimPhase.IDLE || dragChain.isNotEmpty() || liftMs >= 0 || celebrateMs >= 0 ||
         tutorialActive || noMovesWarningMs >= 0 || showSomeonePending != SHOW_NONE || showSomeoneMs >= 0 ||

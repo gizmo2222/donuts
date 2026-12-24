@@ -68,21 +68,22 @@ class SoundEngine(private val context: Context, private val names: Collection<St
     }
 
     private fun fill(sounds: Bank) {
-        try {
-            val rate = sampleRate()
-            val dir = folder(rate)
-            for (name in names) {
-                val file = File(dir, "$name.wav")
-                if (!file.exists()) {
-                    // Under another name until it is whole, so a cut-off file is never played
-                    val part = File(dir, "$name.part")
+        val rate = sampleRate()
+        val dir = folder(rate)
+        for (name in names) {
+            val file = File(dir, "$name.wav")
+            if (!file.exists()) {
+                // Under another name until it is whole, so a cut-off file is never played
+                val part = File(dir, "$name.part")
+                try {
                     part.writeBytes(SoundBook.wav(SoundBook.render(SoundBook.tunes.getValue(name), rate), rate))
                     part.renameTo(file)
+                } catch (_: java.io.IOException) {
+                    part.delete()      // no room on the phone: without this sound, but with the ones that still fit
+                    continue
                 }
-                if (!sounds.load(name, file)) return
             }
-        } catch (_: java.io.IOException) {
-            // No room on the phone: the game goes on without the sounds that are missing
+            if (!sounds.load(name, file)) return
         }
     }
 

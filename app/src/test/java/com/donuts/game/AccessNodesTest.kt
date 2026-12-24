@@ -251,6 +251,30 @@ class AccessNodesTest : GameInputTestBase() {
     }
 
     @Test
+    fun theSecondPressOnAConfirmTellsOnlyWhatItDid() {
+        for ((button, armed, news) in listOf(
+            Triple("New game, tap twice", "New game? Tap again to start over", "New game, a fresh board."),
+            Triple("Reset stickers, tap twice", "Clear all stickers? Tap again to clear", "Stickers cleared, a fresh board."),
+        )) {
+            val v = planted()
+            val said = mutableListOf<String>()
+            v.accessVoice = { said += it }
+            talkBackOn()
+            openGrownUps(v)
+            click(v, button)
+            assertTrue(said.toString(), said.any { armed in it })
+            said.clear()
+            TestViews.advance(500)
+            click(v, armed)
+            assertFalse(v.settingsOpen)
+            slidePanels(v); runUntilIdle(v)
+            repeat(3) { TestViews.advance(ACCESS_TICK_MS); v.tickAccess(TestViews.now()) }
+            assertTrue(said.toString(), said.any { news in it })
+            assertTrue(said.toString(), said.none { "ap again" in it || "tap twice" in it })
+        }
+    }
+
+    @Test
     fun refreshForgetsAFocusThatIsNoLongerOnScreen() {
         val v = planted()
         v.access.refresh()

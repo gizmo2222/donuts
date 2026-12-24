@@ -212,6 +212,21 @@ class ActivityTest {
     }
 
     @Test
+    fun aLongTimeAwayStartsTheRestCountAgain() {
+        val c = Robolectric.buildActivity(GameActivity::class.java).create().start().resume()
+        val v = gameViewOf(c.get())
+        v.windDownPlayedMs = 600_000L
+        c.pause().stop()
+        v.onWindowVisibilityChanged(View.GONE)
+        TestViews.advance(WindDown.AWAY_RESET_MS)
+        // On the way back the window is told that it is invisible first: that is not the end of the time away
+        v.onWindowVisibilityChanged(View.INVISIBLE)
+        assertEquals(600_000L, v.windDownPlayedMs)
+        c.start()
+        assertEquals(0L, v.windDownPlayedMs)
+    }
+
+    @Test
     fun comingBackIntoSightDropsTheBoardInAgain() {
         val v = TestViews.gameView()
         TestViews.advance(5000)

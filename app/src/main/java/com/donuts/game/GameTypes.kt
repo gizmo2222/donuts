@@ -53,7 +53,10 @@ internal const val SHOW_BOX  = -1
 internal const val SHOW_REST = -3   // the grown-ups' rest reminder (WindDown)
 internal const val SHOW_CARD_GUARD_MS = 400L
 
-/** One thing TalkBack can find on a canvas: a virtual node with its words, box (view pixels) and press. */
+/**
+ * One thing TalkBack can find on a canvas: a virtual node with its words, box (view pixels) and press. [press] says what
+ * a press does on a node that is no button ("Double-tap to ..."); null for a button.
+ */
 internal class AccessNode(
     val id: Int,
     val label: String,
@@ -62,4 +65,5 @@ internal class AccessNode(
     val selected: Boolean = false,
     val act: (() -> Unit)? = null,
     val heading: Boolean = false,
+    val press: String? = null,
 )

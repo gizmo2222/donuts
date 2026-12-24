@@ -50,7 +50,7 @@ internal class CanvasAccess(
         val n = node(virtualViewId) ?: return null
         val info = AccessibilityNodeInfo.obtain(host, n.id)
         info.packageName = host.context.packageName
-        info.className = if (n.clickable) "android.widget.Button" else "android.view.View"
+        info.className = className(n)
         info.contentDescription = n.label
         info.setParent(host)
         n.bounds.roundOut(box)
@@ -64,7 +64,9 @@ internal class CanvasAccess(
         info.isClickable = n.clickable
         info.isSelected = n.selected
         if (Build.VERSION.SDK_INT >= 28) info.isHeading = n.heading
-        if (n.clickable) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+        if (n.press != null)
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, n.press))
+        else if (n.clickable) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
         info.isAccessibilityFocused = focused == n.id
         info.addAction(
             if (focused == n.id) AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS
@@ -168,12 +170,16 @@ internal class CanvasAccess(
                 e.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
         } else {
             val n = node(id)
-            e.className = if (n?.clickable == true) "android.widget.Button" else "android.view.View"
+            e.className = className(n)
             if (n != null) e.contentDescription = n.label
             e.setSource(host, id)
         }
         parent.requestSendAccessibilityEvent(host, e)
     }
+
+    /** TalkBack says "button" for the one kind and nothing for the other. */
+    private fun className(n: AccessNode?): String =
+        if (n != null && n.clickable && n.press == null) "android.widget.Button" else "android.view.View"
 
     companion object {
         /** What TalkBack is told about: ids, words, selection and rounded bounds, never the actions. */
@@ -190,7 +196,8 @@ internal class CanvasAccess(
 /** A box on the canvas that TalkBack can read and, when [clickable], press. [bounds] are view pixels. */
 internal fun accessNode(
     id: Int, label: String, r: RectF, act: (() -> Unit)? = null, selected: Boolean = false, heading: Boolean = false,
-) = AccessNode(id, label, RectF(r), act != null, selected, act, heading)
+    press: String? = null,
+) = AccessNode(id, label, RectF(r), act != null, selected, act, heading, press)
 
 /** True while someone explores the screen with TalkBack: a finger reads, and a double-tap presses. */
 internal fun exploringByTouch(context: Context): Boolean {

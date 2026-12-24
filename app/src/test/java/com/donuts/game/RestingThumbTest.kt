@@ -212,6 +212,65 @@ class RestingThumbTest : GameInputTestBase() {
     }
 
     @Test
+    fun aPressThatRollsOverTheRimOfTheStarOrTheGearStillOpensIt() {
+        for (gear in listOf(false, true)) {
+            val v = planted()
+            val r = if (gear) v.settingsBtnRect else v.stickersBtnRect
+            val x = r.centerX(); var rim = r.centerY()
+            while (v.hudHit(x, rim + 1f) != 0) rim += 1f
+            val out = rim + v.touchSlop - 0.5f
+            TestViews.touch(v, DOWN, x, rim)
+            TestViews.touch(v, MOVE, x, out)
+            TestViews.touch(v, UP, x, out)
+            assertTrue(if (gear) v.settingsOpen else v.stickersOpen)
+        }
+    }
+
+    @Test
+    fun aFingerThatIsFarAlongStartsItsChainWhereItIs() {
+        val v = planted()
+        val t = on(v, 0, 5, 5)
+        send(v, pointers(DOWN, 0, t))
+        val slid = Triple(0, t.second - v.touchSlop - 2f, t.third)
+        send(v, pointers(MOVE, 0, slid))
+        send(v, pointers(DOWN2, 1, slid, on(v, 1, 3, 0)))
+        send(v, pointers(MOVE, 0, slid, on(v, 1, 2, 0)))
+        send(v, pointers(MOVE, 0, slid, on(v, 1, 1, 0)))
+        assertEquals("the thumb still counts", listOf(5 to 5), chain(v))
+        TestViews.advance(400)
+        send(v, pointers(MOVE, 0, slid, on(v, 1, 0, 0)))
+        assertEquals(listOf(0 to 0), chain(v))
+        send(v, pointers(MOVE, 0, slid, on(v, 1, 0, 1)))
+        send(v, pointers(MOVE, 0, slid, on(v, 1, 0, 2)))
+        assertEquals(listOf(0 to 0, 0 to 1, 0 to 2), chain(v))
+    }
+
+    @Test
+    fun aPalmLiftedAtTheScreenEdgeIsNoBackSwipe() {
+        val v = planted()
+        val palm = Triple(0, v.boardLeft + 1f, v.boardTop + 0.5f * v.cellSize)
+        assertTrue("near enough to the edge to look like one", palm.second < 48f)
+        send(v, pointers(DOWN, 0, palm))
+        send(v, pointers(DOWN2, 1, palm, on(v, 1, 3, 3)))
+        send(v, pointers(UP2, 0, palm, on(v, 1, 3, 3), flags = MotionEvent.FLAG_CANCELED))
+        assertFalse("Back leaves at once", v.onBackPressed())
+    }
+
+    @Test
+    fun aCardNeverTakesTheChainOutOfTheHand() {
+        val v = planted()
+        val c = TestViews.canvas(v)
+        at(v, DOWN, 0, 0); at(v, MOVE, 0, 1)
+        v.showSomeonePending = SHOW_BOX
+        TestViews.frames(v, c, 3)
+        assertEquals(-1L, v.showSomeoneMs)
+        assertEquals(2, v.dragChain.size)
+        at(v, UP, 0, 1)
+        TestViews.frames(v, c, 60)
+        assertTrue("it comes after the lift", v.showSomeoneMs >= 0)
+    }
+
+    @Test
     fun aLiftTheSystemCallsAPalmPlaysNothing() {
         val v = planted()
         val t = thumb(v)

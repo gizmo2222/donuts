@@ -8,9 +8,11 @@ import org.junit.Test
 class WindDownTest {
 
     @Test
-    fun aFrameAddsItsGapAndALongGapAddsOnlyTheCap() {
+    fun aGapWithoutFramesCountsForAMinuteAfterTheLastTouch() {
         assertEquals(16L, WindDown.step(0L, 1_000L, 1_016L, 1_000L))
-        assertEquals(500L + WindDown.STEP_CAP_MS, WindDown.step(500L, 1_000L, 9_000L, 8_000L))
+        assertEquals("the screen rested in between", 8_500L, WindDown.step(500L, 1_000L, 9_000L, 1_000L))
+        assertEquals(55_000L, WindDown.step(0L, 10_000L, 200_000L, 5_000L))
+        assertEquals(0L, WindDown.step(0L, 70_000L, 71_000L, 5_000L))
     }
 
     @Test

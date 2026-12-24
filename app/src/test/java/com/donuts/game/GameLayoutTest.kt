@@ -4,6 +4,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import androidx.core.view.ViewCompat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -400,6 +401,19 @@ class GameLayoutTest {
     }
 
     @Test @Config(sdk = [34])
+    fun theBareStripBesideTheBoardStaysTheSystems() {
+        val v = TestViews.gameView(1080, 2400, 6)
+        val y = v.boardTop + 2.5f * v.cellSize
+        TestViews.touch(v, MotionEvent.ACTION_DOWN, 4f, y)
+        val rects = ViewCompat.getSystemGestureExclusionRects(v)
+        val b = boardRect(v)
+        assertFalse("a second swipe from there leaves", rects.any { it.contains(4, y.toInt()) })
+        assertTrue("a chain can start on the outer donuts", rects.any { it.contains(b.left.toInt() + 4, y.toInt()) })
+        assertTrue(rects.any { it.contains(b.right.toInt() - 4, y.toInt()) })
+        TestViews.touch(v, MotionEvent.ACTION_UP, 4f, y)
+    }
+
+    @Test @Config(sdk = [34])
     fun aBoardAwayFromTheScreenEdgeLeavesTheBackSwipeAlone() {
         val v = TestViews.gameView(2400, 1080, 6)
         assertTrue(v.sideColumn)
@@ -412,11 +426,13 @@ class GameLayoutTest {
         val rects = ViewCompat.getSystemGestureExclusionRects(v)
         if (!expected) { assertTrue(rects.isEmpty()); return }
         assertEquals(2, rects.size)
-        val strip = (24f * v.u).toInt()
-        val left = rects.first { it.left == 0 }
-        val right = rects.first { it.right == v.surfaceW }
-        assertEquals(strip, left.right)
-        assertEquals(v.surfaceW - strip, right.left)
+        val (left, right) = rects.sortedBy { it.left }
+        val near = Math.round(48f * v.resources.displayMetrics.density)
+        assertEquals("from the board's own edge on", Math.round(boardRect(v).left), left.left)
+        assertEquals(Math.round(boardRect(v).right), right.right)
+        assertTrue("the bare strip stays the system's", left.left > 0 && right.right < v.surfaceW)
+        assertEquals(near, left.right)
+        assertEquals(v.surfaceW - near, right.left)
         for (r in rects) {
             assertTrue(r.top >= v.boardTop.toInt() - 1)
             assertTrue(r.bottom <= (v.boardTop + v.cellSize * v.board.cols).toInt() + 1)
