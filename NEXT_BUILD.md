@@ -18,18 +18,18 @@ Add an item here as `## N. Title`, with Problem, Decided, Where and Done when, a
   `https://play.google.com/console/u/3/developers/4780228127228462368/app/4974184002256364638/app-dashboard`.
   The plain `/console` URL uses the Workspace account and is refused ("Service Not Allowed").
 - Checked in Console on 2026-12-24:
-  - 2.0.8 passed review the same night and has been available to the closed testers since 02:10. Google's API accepted
-    the internal testing change, and nothing was in review at 09:37, after it. The internal testing page itself has
-    not been seen since.
+  - 2.0.8 passed review the same night. It has been available to the closed testers since 02:10 and to the internal
+    testers since 09:31. At 17:41 nothing was in review or waiting.
   - App content: "Need attention" is empty ("You're all caught up"), so every declaration is filled in.
     Not yet checked: that each saved answer on the Actioned tab matches `docs\play-console-answers.md`
     (Chrome's Console tabs kept freezing).
   - Production: still **8 testers** opted in, and 12 are needed. The 14 days start when the 12th joins, so the
-    earliest date is 14 days after that (2027-01-07 if all 12 are in on 2026-12-24). Recruit 4 more, and keep them
-    off internal testing: someone opted in there can't take part in the closed test until they opt out.
-  - Policy status: the issue "App must target Android 16 (API level 36)", enforced 2026-08-30, was about versionCode 2
-    ("1.0", target 35), the only active bundle below 36. 2.0.8 has replaced it, so the issue should clear by itself.
-    It did not hold back 2.0.7 or 2.0.8. Not looked at since the change (the Console tabs froze again).
-- Next: check each Actioned declaration against the doc, see that the policy issue has cleared, try 2.0.8 on a real
-  phone (the B43-B58 rows in `docs\BACKLOG.md` that say so), name the contact address for the privacy page (B46), get
-  12 testers, then apply for production after 14 days (draft from `docs\research.md` section 7).
+    earliest date is 14 days after that (2027-01-07 if all 12 are in on 2026-12-24).
+  - Testers: closed and internal testing use the same email list, with 12 people on it, so at least 4 of them have not
+    joined the closed test. They join at https://play.google.com/apps/testing/com.donuts.game. Anyone who joined
+    internal testing has to leave it first. The closed test is open in the United States only.
+  - Policy status: "No issues found" at 17:40. The issue "App must target Android 16 (API level 36)" was about
+    versionCode 2 ("1.0", target 35) and cleared once 2.0.8 had replaced it.
+- Next: check each Actioned declaration against the doc, try 2.0.8 on a real phone (the B43-B58 rows in
+  `docs\BACKLOG.md` that say so), name the contact address for the privacy page (B46), get 12 testers into the closed
+  test, then apply for production after 14 days (draft from `docs\research.md` section 7).
