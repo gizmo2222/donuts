@@ -1,5 +1,8 @@
 package com.donuts.game
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -147,6 +150,34 @@ class GameAnimationTest {
         assertEquals(-1, v.prevDisplayCount)
         assertEquals(0, v.lastMilestone)
         assertTrue(v.digitFlips.isEmpty())
+    }
+
+    /** Each figure is drawn by its place in one row of digits, so a flip may never hold anything but a digit. */
+    @Test
+    fun counterDrawsWholeFiguresWhileItGainsAPlaceAndWhenItStartsAgain() {
+        val v = TestViews.quietView()
+        val drawn = StringBuilder()
+        val c = object : Canvas(Bitmap.createBitmap(v.surfaceW, v.surfaceH, Bitmap.Config.ARGB_8888)) {
+            override fun drawText(text: String, start: Int, end: Int, x: Float, y: Float, paint: Paint) {
+                drawn.append(text, start, end)
+            }
+        }
+        fun shown(at: Long): String { drawn.setLength(0); v.drawCounter(c, at); return drawn.toString() }
+        val now = TestViews.now()
+        v.displayedCount = 9; v.prevDisplayCount = 9
+        assertEquals("a shadow, the figure and its outline", "999", shown(now))
+
+        v.board.donutsCleared[DonutType.values()[0]] = 10
+        v.advanceCounter(now)
+        assertEquals(10, v.displayedCount)
+        assertEquals("the old figure, and no zero in the new place", "999", shown(now + 40))
+        assertEquals("111000", shown(now + 160))
+        assertEquals("111000", shown(now + 400))
+        assertTrue(v.digitFlips.isEmpty())
+
+        v.board.donutsCleared.keys.forEach { v.board.donutsCleared[it] = 0 }
+        v.advanceCounter(now + 500)
+        assertEquals("a new board", "000", shown(now + 500))
     }
 
     @Test
