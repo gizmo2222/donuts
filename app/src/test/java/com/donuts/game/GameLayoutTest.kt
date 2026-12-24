@@ -1,5 +1,8 @@
 package com.donuts.game
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.RectF
 import android.view.MotionEvent
 import androidx.core.view.ViewCompat
@@ -171,6 +174,23 @@ class GameLayoutTest {
             assertEquals("$n: tiles square", r.width(), r.height(), eps)
             assertEquals("$n: tiles equal", side, r.width(), eps)
         }
+    }
+
+    /**
+     * Sizes in dp under a 24 dp status bar, with the 48 dp of three-button navigation where a size ends in "+48".
+     * Four columns only where they make the tiles larger than three do, six on a wide panel.
+     */
+    @Test fun theStickerColumnsGiveTheLargestTiles() {
+        val columns = mapOf("411x914+48" to 3, "360x640+0" to 3, "360x640+48" to 4, "320x480+0" to 4,
+            "673x841+0" to 4, "841x673+0" to 6, "800x1280+0" to 3, "1280x800+0" to 6)
+        assertEquals(columns, columns.mapValues { (size, _) ->
+            val (w, h, foot) = size.split("x", "+").map { it.toInt() }
+            val v = TestViews.gameView(w, h, 6)
+            v.insetT = 24
+            v.insetB = foot
+            v.computeLayout()
+            v.stickerRects.count { it.top == v.stickerRects[0].top }
+        })
     }
 
     /** The gallery's larger sizes at their real densities: only the two tablets grow the box and the stats. */
@@ -419,6 +439,26 @@ class GameLayoutTest {
         assertTrue(v.sideColumn)
         assertTrue("the board ends well inside the screen", v.surfaceW - boardRect(v).right > 48f)
         assertTrue(ViewCompat.getSystemGestureExclusionRects(v).isEmpty())
+    }
+
+    /** A chain's word stays on the board; only the prompt's "YAY!" stands in the column beside it. */
+    @Test fun aWordOnTheBoardStaysOutOfTheColumnBesideIt() {
+        val v = TestViews.gameView(1280, 800, 6)
+        assertTrue(v.sideColumn)
+        val at = ArrayList<Float>()
+        val c = object : Canvas(Bitmap.createBitmap(1280, 800, Bitmap.Config.ARGB_8888)) {
+            override fun translate(dx: Float, dy: Float) { at += dx; super.translate(dx, dy) }
+        }
+        val wide = "m".repeat(200)      // these tests' canvas counts a letter as one pixel
+        v.floatLabels.clear()
+        v.floatLabels += FloatLabel(wide, v.boardLeft + v.cellSize / 2f, v.boardTop + v.cellSize, Color.RED, 1_000L)
+        v.floatLabels += FloatLabel("YAY!", v.counterRect.centerX(), v.counterRect.top, Color.RED, 1_000L)
+        v.drawFloatLabels(c, 1_100L)
+        assertEquals(2, at.size)
+        assertTrue("the word is wide enough to need moving", v.textOutlinePaint.measureText(wide) > v.cellSize)
+        assertTrue("it reaches into the column", at[0] - v.textOutlinePaint.measureText(wide) / 2f >= v.boardLeft)
+        assertEquals("it stays in the column", v.counterRect.centerX(), at[1], eps)
+        assertTrue(at[1] < v.boardLeft)
     }
 
     private fun checkExclusion(expected: Boolean, w: Int = 1080, h: Int = 2400) {

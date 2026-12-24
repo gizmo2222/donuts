@@ -164,6 +164,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var stickersPressMs   = -1L
     internal var stickerPanelRect  = RectF()
     internal val stickerRects      = Array(12) { RectF() }
+    internal var tileLook          = TileLook(0f, 1f)      // where picture and name go on each of them
     internal var stickersCloseRect = RectF()
     // Stickers panel pages: 0 stickers, 1 friends (tabs show once a friend is met). Not saved.
     internal var stickersPage      = 0

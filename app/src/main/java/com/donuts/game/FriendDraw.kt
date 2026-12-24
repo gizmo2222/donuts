@@ -100,7 +100,7 @@ internal fun GameView.drawFriendsPage(canvas: Canvas, now: Long) {
         canvas.drawRoundRect(rect, rr, rr, fillPaint)
         canvas.restore()
         val side = rect.width()
-        val look = tileLook(rect)
+        val look = tileLook
         var cy = rect.centerY() - side * 0.08f - look.artUp
         var sx = 1f; var sy = 1f
         val t = if (i == friendTapIdx) (now - friendTapMs).toFloat() / FRIEND_TAP_MS else 2f

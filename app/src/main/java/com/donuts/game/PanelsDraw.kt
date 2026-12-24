@@ -134,7 +134,7 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
         fillPaint.alpha = 255; strokePaint.alpha = 255
 
         if (earned) {
-            val look = tileLook(rect)
+            val look = tileLook
             // Art in the same outline style as the pieces
             drawStickerArt(canvas, i, cx, cy - rect.height() * 0.07f - look.artUp, rect.height() * 0.58f * look.artScale)
             // Name — bottom
@@ -375,8 +375,15 @@ internal fun GameView.drawConfirmButton(canvas: Canvas, now: Long, rect: RectF, 
     val icx = rect.left + 10f * k + ir
     drawConfirmIcon(canvas, now, icx, rect.centerY(), ir, restart, armed)
     val textL = icx + ir + 6f * k; val textR = rect.right - 8f * k
-    drawLabelLines(canvas, if (armed) armedLabel else label, (textL + textR) / 2f, rect.centerY(),
-        16f * settingsFont * k, textR - textL, Color.WHITE, outlined = true)
+    val words = if (armed) armedLabel else label
+    var size = 16f * settingsFont * k
+    var midY = rect.centerY()
+    if (armed && labelCut(words, size, textR - textL) >= 0) {
+        // Two lines stand clear of the draining bar at the foot
+        size = min(size, (rect.height() - 12f * k) / 2f)
+        if (labelCut(words, size, textR - textL) >= 0) midY = min(midY, rect.bottom - 9f * k - 1.1f * size)
+    }
+    drawLabelLines(canvas, words, (textL + textR) / 2f, midY, size, textR - textL, Color.WHITE, outlined = true)
     canvas.restore()
     if (armed) {
         val progress = confirm.progress(now)

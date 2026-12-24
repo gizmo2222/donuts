@@ -35,6 +35,8 @@ class SmallScreenPanelsTest : GameInputTestBase() {
             words += Word(text, matrix.mapRadius(paint.textSize) / dp, box)
             super.drawText(text, x, y, paint)
         }
+        override fun drawText(text: String, start: Int, end: Int, x: Float, y: Float, paint: Paint) =
+            drawText(text.substring(start, end), x, y, paint)
     }
 
     private class Phone(val name: String, val w: Int, val h: Int)
@@ -107,6 +109,19 @@ class SmallScreenPanelsTest : GameInputTestBase() {
         openGrownUps(v)
         slidePanels(v)
         checkPanel(v, v.panelRect, "Grown-ups", at)
+    }
+
+    @Test fun anArmedButtonsWordsStandClearOfItsDrainingBar() = onSmallPhones { v, at ->
+        openGrownUps(v)
+        slidePanels(v)
+        for (r in listOf(v.settingsResetRect, v.settingsStickersRect)) {
+            tap(v, r)      // one tap only arms it
+            val bar = r.bottom - 8f * v.u * v.settingsSc
+            val words = panelWords(v, "Grown-ups").filter { r.contains(it.box.centerX(), it.box.centerY()) }
+            assertTrue("$at: $words", words.any { it.text.endsWith("?") })
+            // 0.2 of the text size hangs below the line ("New game?"): that is 0.28 of a capital's height
+            for (w in words) assertTrue("$at: $w reaches the bar at $bar", w.box.bottom + w.box.height() * 0.28f <= bar)
+        }
     }
 
     @Test fun theStickerPagesFitASmallPhone() = onSmallPhones { v, at ->

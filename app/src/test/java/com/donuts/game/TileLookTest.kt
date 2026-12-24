@@ -9,6 +9,7 @@ class TileLookTest {
     @Test fun aTileWithRoomLooksAsItWasDrawn() {
         for (side in listOf(82f, 96f, 140f)) {
             val look = TileLook(side, 1f)
+            assertTrue("$side", look.named)
             assertFalse("$side", look.twoLines)
             assertEquals("$side", 1f, look.artScale, 0f)
             assertEquals("$side", 0f, look.artUp, 0f)
@@ -17,15 +18,28 @@ class TileLookTest {
     }
 
     @Test fun aSmallTileKeepsItsNameReadableAndItsPictureClearOfTwoLines() {
-        for (side in 56..81) {
+        for (side in 46..81) {
             val look = TileLook(side.toFloat(), 1f)
             assertTrue("$side", look.twoLines)
             assertTrue("$side: ${look.textSize}", look.textSize >= LABEL_MIN_DP)
-            assertTrue("$side: picture ${look.artScale}", look.artScale in 0.75f..1f)
+            assertTrue("$side: picture ${look.artScale}", look.artScale in 0.6f..1f)
             val middle = side * 0.42f - look.artUp                     // tiles draw their picture 0.08 above the middle
             val half = side * 0.3f * look.artScale
             assertTrue("$side: over the top", middle - half >= 0f)
             assertTrue("$side: into the name", middle + half <= side - look.textSize * 2.1f)
+        }
+    }
+
+    @Test fun theTiniestTilesShowALargerPictureAlone() {
+        for (side in 20..45) {
+            val look = TileLook(side.toFloat(), 1f)
+            assertFalse("$side", look.named)
+            assertFalse("$side", look.twoLines)
+            assertTrue("$side: picture ${look.artScale}", look.artScale > 1f)
+            val middle = side * 0.42f - look.artUp
+            val half = side * 0.3f * look.artScale
+            assertEquals("$side: off the middle", side / 2f, middle, side * 0.02f)
+            assertTrue("$side: outside the tile", middle - half >= 0f && middle + half <= side)
         }
     }
 

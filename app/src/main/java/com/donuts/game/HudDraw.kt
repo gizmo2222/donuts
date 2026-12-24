@@ -199,26 +199,26 @@ internal const val LABEL_MIN_DP = 12f
 /**
  * Centred label on a baseline, shrunk to fit [maxW]: down to [LABEL_MIN_DP], and past that its letters get
  * narrower instead of smaller. Outlined labels get a dark cartoon stroke so white text stays readable on
- * any tile or button colour.
+ * any tile or button colour. [start] and [end] pick a part of [text].
  */
 internal fun GameView.drawLabel(canvas: Canvas, text: String, x: Float, baseline: Float, size: Float,
-                      maxW: Float, fill: Int, outlined: Boolean) {
+                      maxW: Float, fill: Int, outlined: Boolean, start: Int = 0, end: Int = text.length) {
     textPaint.textAlign = Paint.Align.CENTER
     textPaint.textSize  = size
     val floor = min(size, LABEL_MIN_DP * uiScale.density)
-    while (textPaint.textSize > floor && textPaint.measureText(text) > maxW) textPaint.textSize = max(floor, textPaint.textSize * 0.92f)
+    while (textPaint.textSize > floor && textPaint.measureText(text, start, end) > maxW) textPaint.textSize = max(floor, textPaint.textSize * 0.92f)
     val sz = textPaint.textSize
-    val squeeze = (maxW / max(1f, textPaint.measureText(text))).coerceIn(0.75f, 1f)
+    val squeeze = (maxW / max(1f, textPaint.measureText(text, start, end))).coerceIn(0.75f, 1f)
     textPaint.textScaleX = squeeze
     if (outlined) {
         textOutlinePaint.textAlign = Paint.Align.CENTER
         textOutlinePaint.textSize = sz; textOutlinePaint.strokeWidth = max(2f * u, sz * 0.16f)
         textOutlinePaint.color = ink(235); textOutlinePaint.textScaleX = squeeze
-        canvas.drawText(text, x, baseline, textOutlinePaint)
+        canvas.drawText(text, start, end, x, baseline, textOutlinePaint)
         textOutlinePaint.textScaleX = 1f
     }
     textPaint.color = fill
-    canvas.drawText(text, x, baseline, textPaint)
+    canvas.drawText(text, start, end, x, baseline, textPaint)
     textPaint.textScaleX = 1f
 }
 
@@ -228,12 +228,17 @@ internal fun GameView.drawLabel(canvas: Canvas, text: String, x: Float, baseline
  */
 internal fun GameView.drawLabelLines(canvas: Canvas, text: String, x: Float, midY: Float, size: Float,
                                      maxW: Float, fill: Int, outlined: Boolean) {
-    textPaint.textSize = size
-    val cut = if (textPaint.measureText(text) * 0.8f <= maxW) -1 else middleSpace(text)
+    val cut = labelCut(text, size, maxW)
     if (cut < 0) { drawLabel(canvas, text, x, midY + size * 0.36f, size, maxW, fill, outlined); return }
     val step = size * 1.05f
-    drawLabel(canvas, text.substring(0, cut), x, midY - step / 2f + size * 0.36f, size, maxW, fill, outlined)
-    drawLabel(canvas, text.substring(cut + 1), x, midY + step / 2f + size * 0.36f, size, maxW, fill, outlined)
+    drawLabel(canvas, text, x, midY - step / 2f + size * 0.36f, size, maxW, fill, outlined, 0, cut)
+    drawLabel(canvas, text, x, midY + step / 2f + size * 0.36f, size, maxW, fill, outlined, cut + 1)
+}
+
+/** Where [drawLabelLines] cuts [text] in two, -1 when it stays on one line. */
+internal fun GameView.labelCut(text: String, size: Float, maxW: Float): Int {
+    textPaint.textSize = size
+    return if (textPaint.measureText(text) * 0.8f <= maxW) -1 else middleSpace(text)
 }
 
 /** Index of the space nearest the middle of [text], -1 when it is one word. */

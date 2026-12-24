@@ -192,7 +192,7 @@ internal fun GameView.drawToppingsPage(canvas: Canvas, now: Long) {
             strokePaint.alpha = 255
         }
         val side = rect.width()
-        val face = tileLook(rect)
+        val face = tileLook
         var cy = rect.centerY() - side * 0.08f - face.artUp
         val t = if (i == toppingTapIdx) (now - toppingTapMs).toFloat() / TOP_TAP_MS else 2f
         if (t in 0f..1f && !reducedMotion) cy -= sin(t * PI.toFloat()) * side * 0.12f

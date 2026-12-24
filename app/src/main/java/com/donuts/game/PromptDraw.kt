@@ -48,7 +48,9 @@ internal fun GameView.advancePrompt(now: Long) {
                 if (prefs.soundEnabled)  soundEngine.playPromptDone()
                 if (prefs.hapticEnabled) hapticEngine.milestone()
                 if (!promptRect.isEmpty) {
-                    floatLabels.add(FloatLabel("YAY!", promptRect.centerX(), promptRect.top, GameTheme.bannerColors[0], now))
+                    // Calm: the word does not rise and the chip is drawn over it, so it stands clear above
+                    val y = promptRect.top - if (reducedMotion) 20f * u else 0f
+                    floatLabels.add(FloatLabel("YAY!", promptRect.centerX(), y, GameTheme.bannerColors[0], now))
                 }
             }
             savePrompt(next)

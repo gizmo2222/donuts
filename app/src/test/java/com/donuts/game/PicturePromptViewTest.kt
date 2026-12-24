@@ -74,6 +74,21 @@ class PicturePromptViewTest {
         assertEquals(Pair(next, 1), PicturePrompts.decode(v.prefs.picturePrompt, 6))
     }
 
+    /** Calm words do not rise, and the prompt's own chip is drawn over them. */
+    @Test fun inCalmTheYayStandsClearAboveTheChip() {
+        val v = TestViews.quietView().also { it.reducedMotion = true }
+        val c = TestViews.canvas(v)
+        TestViews.frames(v, c, 2)
+        aim(v, Prompt(hintType(v), 3, 1))
+        TestViews.frames(v, c, 1)
+        TestViews.playHintChain(v)
+        settle(v, c)
+        val word = v.floatLabels.first { it.text == "YAY!" }
+        val foot = word.cy + 0.36f * 28f * v.u
+        assertTrue("$foot is behind the chip at ${v.promptRect.top}", foot < v.promptRect.top)
+        assertTrue("and still belongs to it", foot > v.promptRect.top - 28f * v.u)
+    }
+
     @Test fun ignoringThePromptCostsNothingAndNewGameKeepsIt() {
         val v = TestViews.quietView()
         val c = TestViews.canvas(v)

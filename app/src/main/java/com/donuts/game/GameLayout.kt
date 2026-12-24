@@ -142,13 +142,10 @@ internal fun GameView.placeSettings(page: Int, pw: Float, ph: Float, safeL: Floa
 /** Tiles bigger than this (dp) mean a tablet: the donut box and the stats grow too. */
 internal const val ROOMY_TILE = 115f
 
-/** Tiles smaller than this (dp) mean a very small phone, where a fourth column gives bigger ones. */
-internal const val SMALL_TILE = 56f
-
 /**
  * Sticker panel: 4 rows of 3 tiles, or 2 rows of 6 on wide short screens (landscape tablets) when that
- * gives bigger tiles, or 3 rows of 4 on the smallest phones. Tiles are sized by whichever of width or
- * height is tighter.
+ * gives bigger tiles, or 3 rows of 4 where those are the biggest (the smallest phones, an open foldable).
+ * Tiles are sized by whichever of width or height is tighter.
  */
 internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Float, safeH: Float) {
     val spPad    = 10f * u
@@ -161,9 +158,11 @@ internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Flo
     val maxW3 = min(safeW - 24f * u, 560f * u)
     val maxW6 = min(safeW - 24f * u, 960f * u)
     val phoneAvail = availFor(64f * u, 28f * u)
+    // As many columns as give the largest tiles; three when it makes no difference
     val three = sideFor(3, maxW3, phoneAvail)
-    val wide  = sideFor(6, maxW6, phoneAvail) > three
-    val cols  = if (wide) 6 else if (three < SMALL_TILE * u && sideFor(4, maxW3, phoneAvail) > three) 4 else 3
+    val four  = sideFor(4, maxW3, phoneAvail)
+    val wide  = sideFor(6, maxW6, phoneAvail) > max(three, four)
+    val cols  = if (wide) 6 else if (four > three) 4 else 3
     val rows  = 12 / cols
     val maxW  = if (wide) maxW6 else maxW3
     val minW  = min(320f * u, maxW)   // still fits the donut box row, the stats line and Close
@@ -176,6 +175,7 @@ internal fun GameView.layoutStickersPanel(safeL: Float, safeT: Float, safeW: Flo
     statsSize    = (if (statsBeside) 26f else if (roomy) 24f else 18f) * u
     val fixedH   = spTitleH + spBoxH + spStatsH + spCloseH + spPad * 5f
     val side  = sideFor(cols, maxW, availFor(spBoxH, spStatsH))
+    tileLook = TileLook(side, uiScale.density)
     val gut   = LayoutMath.gutter(side, minGut)
     val gridW = side * cols + gut * (cols - 1)
     // Hugs the grid when height limits the tiles; never narrower than minW
