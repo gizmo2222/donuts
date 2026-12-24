@@ -120,11 +120,14 @@ internal fun GameView.drawPrettyButton(canvas: Canvas, rect: RectF, baseColor: I
 // -----------------------------------------------------------------------
 // Counter — digit-flip scoreboard
 // -----------------------------------------------------------------------
+private const val DIGITS = "0123456789"
+
 internal fun GameView.drawCounter(canvas: Canvas, now: Long) {
     val top    = counterRect.top
     val bottom = counterRect.bottom
     val midY   = (top + bottom) / 2f
-    val numStr = displayedCount.toString()
+    if (countTextOf != displayedCount) { countTextOf = displayedCount; countText = displayedCount.toString() }
+    val numStr = countText
 
     // Everything is a share of the strip's height, or of less when a long number would be wider than its strip
     textPaint.textSize = 0.72f * (bottom - top)
@@ -168,25 +171,26 @@ internal fun GameView.drawCounter(canvas: Canvas, now: Long) {
         val pos  = numStr.length - 1 - idx             // 0 = ones place
         val x    = startX + idx * cellW
         val flip = digitFlips[pos]
-        val (displayCh, scaleY) = if (flip != null) {
+        var shown = ch; var scaleY = 1f
+        if (flip != null) {
             val t  = ((now - flip.startMs).toFloat() / DIGIT_FLIP_MS).coerceIn(0f, 1f)
-            val sy = abs(1f - t * 2f)                  // 1 -> 0 at mid -> 1
-            val dc = if (t < 0.5f) flip.from else flip.to
+            scaleY = abs(1f - t * 2f)                  // 1 -> 0 at mid -> 1
+            shown  = if (t < 0.5f) flip.from else flip.to
             if (t >= 1f) digitFlips.remove(pos)
-            Pair(dc, sy)
-        } else Pair(ch, 1f)
+        }
         // A brand-new leading digit starts from "0"; never show that zero (9 -> 18, not 09 -> 18)
-        if (idx == 0 && numStr.length > 1 && displayCh == '0') continue
+        if (idx == 0 && numStr.length > 1 && shown == '0') continue
+        val d = shown - '0'                            // its place in DIGITS
 
         canvas.save()
         canvas.scale(1f, scaleY, x, midY)
         textPaint.color     = Color.argb(70, 0, 0, 0)
         textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("$displayCh", x + 2f * u, baseY + 2f * u, textPaint)
+        canvas.drawText(DIGITS, d, d + 1, x + 2f * u, baseY + 2f * u, textPaint)
         textPaint.color = theme.textPrimary
-        canvas.drawText("$displayCh", x, baseY, textPaint)
+        canvas.drawText(DIGITS, d, d + 1, x, baseY, textPaint)
         textOutlinePaint.color = ink(40)
-        canvas.drawText("$displayCh", x, baseY, textOutlinePaint)
+        canvas.drawText(DIGITS, d, d + 1, x, baseY, textOutlinePaint)
         canvas.restore()
     }
 

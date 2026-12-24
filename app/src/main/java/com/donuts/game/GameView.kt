@@ -227,6 +227,8 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
 
     // Counter count-up
     internal var displayedCount  = 0         // animates toward actual total
+    internal var countText       = "0"       // the same as text, made anew only when it changes
+    internal var countTextOf     = 0
 
     // Digit flip — each digit flips independently when its value changes
     internal val digitFlips       = HashMap<Int, DigitFlip>()  // right-to-left digit position (0=ones)

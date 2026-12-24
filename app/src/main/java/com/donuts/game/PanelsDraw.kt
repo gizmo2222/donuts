@@ -143,8 +143,7 @@ internal fun GameView.drawStickersPanel(canvas: Canvas, now: Long) {
             // Earned checkmark badge — inside the tile's top right corner
             val br2 = min(8f * u, rect.width() * 0.11f); val inset = 3f * u + 1.5f * u
             val bx = rect.right - br2 - inset; val by = rect.top + br2 + inset
-            drawCheckBadge(canvas, bx, by, br2, rim = 1.5f * u, rimAlpha = 220,
-                green = Color.rgb(80, 210, 80), textScale = 1.4f)
+            drawCheckBadge(canvas, bx, by, br2, rim = 1.5f * u, rimAlpha = 220, textScale = 1.4f)
         } else {
             drawStickerGift(canvas, i, rect, now)
         }
@@ -399,13 +398,15 @@ internal fun GameView.drawConfirmButton(canvas: Canvas, now: Long, rect: RectF, 
     }
 }
 
-/** Small green check badge used on selected settings buttons. */
-/** A green tick in a dark rim. The defaults are the settings and toppings badge; stickers pass their own. */
+/** Dark enough for a white tick (3.4:1), light enough to stand out from the ink rim. */
+private val TICK_GREEN = Color.rgb(46, 160, 56)
+
+/** A white tick on green in a dark rim. The defaults are the settings and toppings badge; stickers pass their own. */
 internal fun GameView.drawCheckBadge(canvas: Canvas, bx: Float, by: Float, br: Float, rim: Float = br * 0.2f,
-                                     rimAlpha: Int = 210, green: Int = Color.rgb(80, 200, 80), textScale: Float = 1.3f) {
+                                     rimAlpha: Int = 210, textScale: Float = 1.3f) {
     fillPaint.color = ink(rimAlpha)
     canvas.drawCircle(bx, by, br + rim, fillPaint)
-    fillPaint.color = green; fillPaint.alpha = 255
+    fillPaint.color = TICK_GREEN
     canvas.drawCircle(bx, by, br, fillPaint)
     textPaint.textSize  = br * textScale; textPaint.textAlign = Paint.Align.CENTER
     textPaint.color     = Color.WHITE

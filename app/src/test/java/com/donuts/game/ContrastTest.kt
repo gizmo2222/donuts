@@ -45,6 +45,16 @@ class ContrastTest : GameInputTestBase() {
         }
     }
 
+    @Test fun theTickStandsOutOnItsBadgeAndTheBadgeOnItsRim() {
+        val v = TestViews.gameView()
+        val b = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }
+        v.drawCheckBadge(Canvas(b), 100f, 100f, 60f)
+        val disc = b.getPixel(100, 50); val rim = b.getPixel(100, 34)   // above the tick, and in the ring round the disc
+        assertTrue("no white tick", (70..130).any { x -> (70..130).any { y -> b.getPixel(x, y) == Color.WHITE } })
+        assertTrue("tick %.2f:1".format(contrast(Color.WHITE, disc)), contrast(Color.WHITE, disc) >= 3.0)
+        assertTrue("rim %.2f:1".format(contrast(disc, rim)), contrast(disc, rim) >= 3.0)
+    }
+
     private fun gate(): GameView {
         val v = planted()
         openSettings(v)
