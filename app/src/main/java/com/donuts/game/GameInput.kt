@@ -121,17 +121,21 @@ internal fun GameView.handleSettingsTap(hit: Int) {
         42, 43, 44 -> { prefs.windDownMin = WindDown.OPTIONS[hit - 42]; windDownPlayedMs = 0L; windDownShown = false }
         6 -> {
             stickersConfirm.cancel()
-            if (newGameConfirm.tap(now)) { startOver(); closeSettings() }
+            if (newGameConfirm.tap(now)) { startOver(); closeSettings(); tell("New game, a fresh board.", now) }
         }
         9 -> {
             newGameConfirm.cancel()
-            if (stickersConfirm.tap(now)) resetStickers()
+            if (stickersConfirm.tap(now)) { resetStickers(); tell("Stickers cleared, a fresh board.", now) }
         }
         14 -> turnSettingsPage(SETTINGS_GATE)
         15 -> turnSettingsPage(SETTINGS_KID)
         in 30..39 -> when (parentGate.press(hit - 30)) {
-            ParentGate.OPEN  -> turnSettingsPage(SETTINGS_GROWN)
-            ParentGate.WRONG -> { gateWrongMs = now; if (prefs.soundEnabled) soundEngine.playBoop() }
+            ParentGate.OPEN  -> { turnSettingsPage(SETTINGS_GROWN); tell("Right!", now) }
+            ParentGate.WRONG -> {
+                gateWrongMs = now; if (prefs.soundEnabled) soundEngine.playBoop()
+                tell("Not quite. ${parentGate.question}", now)
+            }
+            else -> tell("Typed: ${parentGate.entry}", now)
         }
         7, 8 -> closeSettings()
     }
@@ -201,6 +205,11 @@ internal fun GameView.handleMove(x: Float, y: Float) {
     // Forgiving zones: the cell aimed at from the chain's end, not just the square under the finger
     val cell = HitZone.target(u, v, end.first, end.second, board.rows, board.cols, aimU, aimV,
         HitZone.diagWeight(board.cols)) ?: return
+    reachCell(cell)
+}
+
+/** The chain's end arrives at [cell], by finger or by TalkBack: add it, step back, close the ring or refuse it. */
+internal fun GameView.reachCell(cell: Pair<Int, Int>) {
     val row = cell.first; val col = cell.second
     // A closed ring holds until the finger goes back onto the last cell, which opens it again
     if (chainLooped) {
@@ -272,6 +281,7 @@ internal fun GameView.handleUp() {
         if (prefs.soundEnabled) { if (wobbleGiggle) soundEngine.playGiggle() else soundEngine.playBoop() }
         if (prefs.hapticEnabled) hapticEngine.tick()
         tallyChain(chain.size)
+        tell(AccessWords.tooShort(chain.size), now)
     }
     dragChain.clear(); chainPings.clear(); rejectedCell = null; chainLooped = false
 }
@@ -319,6 +329,7 @@ internal fun GameView.startPop(result: ChainResult) {
     val label = Praise.chainLabel(result.powerUp, chainLen, hasGolden)
     val labelColor = if (label == "GOLDEN!") GameTheme.goldenLabel else result.chainType.labelColor
     label?.let { addFloatLabelAt(allPop, it, labelColor, now) }
+    tell(listOfNotNull(popWords(result), label?.let { AccessWords.plain(it) }).joinToString(" "), now)
     tallyChain(if (tapped) 0 else chainLen, result.powerUp, hasGolden)
     palReact(PalMotion.reactionFor(chainLen, result.powerUp), now)
 }

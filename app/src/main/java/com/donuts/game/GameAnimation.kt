@@ -21,6 +21,7 @@ internal fun GameView.updateHint(now: Long) {
             val want = prompt?.takeUnless { it.complete }?.type?.let { DonutType.values().getOrNull(it) }
             hintCells = HintRules.pick(board, want, hintRandom); hintPulseMs = stillness.idle(now)
             if (!panelBusy()) stir(now)      // a hint gets its full time on a screen that was about to rest
+            if (!panelBusy()) tell(hintWords(), now)
         }
     } else {
         hintCells = emptyList()
@@ -141,6 +142,7 @@ internal fun GameView.advanceAnimation(now: Long) {
                 // Floating cascade-combo label
                 addFloatLabelAt(cascadeMatches, cascadeWord(cascadeCount), Color.rgb(255, 220, 40), now)
                 say(VoiceLines.combo(cascadeCount), now)
+                tell(AccessWords.plain(cascadeWord(cascadeCount)) + " ${cascadeMatches.size} more.", now)
                 if (prefs.soundEnabled)  soundEngine.playPopClear()
                 if (prefs.hapticEnabled) hapticEngine.pop()
             } else {
@@ -149,7 +151,7 @@ internal fun GameView.advanceAnimation(now: Long) {
                 animPhase      = AnimPhase.IDLE
                 // The board is still: could Steven drag a long chain now? If not for a while, nudge the refill
                 droughtDry = DroughtAssist.after(droughtDry, board.hasChainOf(DroughtAssist.LONG))
-                if (!board.hasValidMoves()) { noMovesWarningMs = now; say(VoiceLines.SHUFFLE, now) }
+                if (!board.hasValidMoves()) { noMovesWarningMs = now; say(VoiceLines.SHUFFLE, now); tell("No more moves. Shuffle time!", now) }
                 else startHeldDrag()
             }
         }
@@ -168,6 +170,7 @@ internal fun GameView.advanceAnimation(now: Long) {
                 lastActionMs = now
                 hintCells = emptyList()
                 if (prefs.soundEnabled)  soundEngine.playShuffle()
+                tell("The donuts are shuffled.", now)
                 if (prefs.hapticEnabled) hapticEngine.shuffle()
             }
         }
@@ -179,7 +182,7 @@ internal fun GameView.advanceAnimation(now: Long) {
  * line to the voice's own thread, so the frame never waits on speech.
  */
 internal fun GameView.say(line: String?, now: Long) {
-    if (line == null) return
+    if (line == null || exploringByTouch(context)) return      // TalkBack is speaking (B53)
     val v = voice ?: return
     if (VoiceLines.speaks(prefs.voiceEnabled, prefs.soundEnabled, v.state) && cheerGate.pass(now, line)) v.speak(line)
 }
@@ -300,6 +303,7 @@ internal fun GameView.startCelebration(now: Long, label: String,
     celebrateLabel = label.substringBefore(Praise.LINE_BREAK)
     celebrateCheer = label.substringAfter(Praise.LINE_BREAK, "")
     celebrateLook  = look
+    tell(AccessWords.plain(label), now)
     spawnParticles(look)
     palReact(PalReaction.PARTY, now)
     if (prefs.soundEnabled)  soundEngine.playMilestone(look.style.ordinal, look.golden)
@@ -399,6 +403,7 @@ internal fun GameView.checkStickers(now: Long) {
     if (earnedMask == (1 shl 12) - 1) allStickersParty = true
     if (StickerRules.isBig(idx) || allStickersParty) showSomeonePending = idx
     stickerFlyIdx = idx; stickerFlyMs = now
+    tell("New sticker: ${STICKER_NAMES[idx]}!", now)
     if (prefs.soundEnabled)  soundEngine.playMilestone()
     if (prefs.hapticEnabled) hapticEngine.milestone()
 }

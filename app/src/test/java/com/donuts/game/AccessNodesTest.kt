@@ -167,6 +167,89 @@ class AccessNodesTest : GameInputTestBase() {
         e.recycle()
     }
 
+    private fun talkBackOn() {
+        val am = shadowOf(TestViews.app().getSystemService(AccessibilityManager::class.java))
+        am.setEnabled(true); am.setTouchExplorationEnabled(true)
+    }
+
+    private fun focus(v: GameView, id: Int) =
+        v.access.performAction(id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+
+    @Test
+    fun exploreByTouchFindsTheDonutNotTheBoardAroundIt() {
+        val v = planted()
+        talkBackOn()
+        val (x, y) = TestViews.cellCenter(v, 2, 3)
+        val t = SystemClock.uptimeMillis()
+        val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_HOVER_MOVE, x, y, 0)
+        assertTrue(v.access.onHover(e))
+        assertEquals(ACCESS_CELL + 2 * 6 + 3, v.access.hovered)
+        e.recycle()
+    }
+
+    @Test
+    fun aPanelTakesTheFocusToItsTitleAndGivesItBack() {
+        val v = planted()
+        talkBackOn()
+        v.access.refresh()
+        focus(v, ACCESS_SETTINGS)
+        v.access.performAction(ACCESS_SETTINGS, AccessibilityNodeInfo.ACTION_CLICK, null)
+        slidePanels(v); v.access.refresh()
+        assertEquals(ACCESS_SETTINGS_TITLE + SETTINGS_KID, v.access.focused)
+        val title = v.access.createAccessibilityNodeInfo(v.access.focused)!!
+        assertEquals("Settings", title.contentDescription)
+        assertTrue(title.isHeading)
+        assertFalse(title.isClickable)
+        click(v, "Grown-ups only")
+        assertTrue(v.accessNodes().first { it.id == v.access.focused }.label.contains(v.parentGate.question))
+        click(v, "Back")
+        assertEquals(ACCESS_SETTINGS_TITLE + SETTINGS_KID, v.access.focused)
+        click(v, "Done")
+        slidePanels(v); v.access.refresh()
+        assertEquals(ACCESS_SETTINGS, v.access.focused)
+    }
+
+    @Test
+    fun theStickersPanelTakesTheFocusToo() {
+        val v = planted()
+        talkBackOn()
+        v.access.refresh()
+        focus(v, ACCESS_STICKERS)
+        v.access.performAction(ACCESS_STICKERS, AccessibilityNodeInfo.ACTION_CLICK, null)
+        slidePanels(v); v.access.refresh()
+        assertEquals(v.leadNode(), v.access.focused)
+        assertNotNull(v.accessNodes().firstOrNull { it.id == v.access.focused })
+    }
+
+    @Test
+    fun theShowSomeoneCardTakesTheFocus() {
+        val v = TestViews.quietView()
+        talkBackOn()
+        v.access.refresh()
+        v.showSomeoneMs = SystemClock.elapsedRealtime(); v.showSomeoneKind = SHOW_BOX
+        v.access.refresh()
+        assertEquals(ACCESS_CARD, v.access.focused)
+    }
+
+    @Test
+    fun aChangedChoiceAndAWrongAnswerAreTold() {
+        val v = planted()
+        val said = mutableListOf<String>()
+        v.accessVoice = { said += it }
+        talkBackOn()
+        openSettings(v)
+        click(v, "Sound off")
+        assertEquals(listOf("Sound off, selected"), said)
+        click(v, "Grown-ups only")
+        said.clear()
+        click(v, "9")
+        TestViews.advance(ACCESS_TICK_MS); v.tickAccess(TestViews.now())
+        assertTrue(said.toString(), said.any { "Typed: 9" in it })
+        click(v, "9")
+        TestViews.advance(ACCESS_TICK_MS); v.tickAccess(TestViews.now())
+        assertTrue(said.toString(), said.any { it.contains("Not quite.") && it.contains(v.parentGate.question) })
+    }
+
     @Test
     fun refreshForgetsAFocusThatIsNoLongerOnScreen() {
         val v = planted()

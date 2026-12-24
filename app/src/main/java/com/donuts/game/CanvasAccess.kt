@@ -1,7 +1,9 @@
 package com.donuts.game
 
+import android.content.Context
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -15,16 +17,23 @@ import android.view.accessibility.AccessibilityNodeProvider
  * virtual node with its label, bounds and click. Uses the framework provider, so no extra library.
  * Call [refresh] after anything that may change the nodes; it tells TalkBack only when they did.
  * [onUse] runs whenever TalkBack moves to a node or taps one: someone is there, though nothing was touched.
+ * [lead] names the node that a new scene (a panel, a card) puts the focus on, NO_ID for the scene behind it;
+ * the focus goes back to where it was when that scene leaves. [onChanged] gets a pressed node whose words or
+ * selection the press changed: TalkBack does not read a node again by itself.
  */
 internal class CanvasAccess(
     private val host: View,
     private val onUse: () -> Unit = {},
+    private val lead: () -> Int = { View.NO_ID },
+    private val onChanged: (AccessNode) -> Unit = {},
     private val nodes: () -> List<AccessNode>,
 ) : AccessibilityNodeProvider() {
 
     internal var focused = View.NO_ID; private set
     internal var hovered = View.NO_ID; private set
     private var lastSig = ""
+    private var lastLead = View.NO_ID
+    private var away = View.NO_ID
     private val loc = IntArray(2)
     private val box = Rect()
 
@@ -54,6 +63,7 @@ internal class CanvasAccess(
         info.isFocusable = true
         info.isClickable = n.clickable
         info.isSelected = n.selected
+        if (Build.VERSION.SDK_INT >= 28) info.isHeading = n.heading
         if (n.clickable) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
         info.isAccessibilityFocused = focused == n.id
         info.addAction(
@@ -93,6 +103,7 @@ internal class CanvasAccess(
                 act()
                 send(n.id, AccessibilityEvent.TYPE_VIEW_CLICKED)
                 refresh()
+                node(n.id)?.let { if (it.label != n.label || (it.selected && !n.selected)) onChanged(it) }
                 true
             }
             else -> false
@@ -101,11 +112,11 @@ internal class CanvasAccess(
 
     /** Explore by touch: the node under the finger is announced. False when touch exploration is off. */
     fun onHover(event: MotionEvent): Boolean {
-        val am = host.context.getSystemService(AccessibilityManager::class.java) ?: return false
-        if (!am.isEnabled || !am.isTouchExplorationEnabled) return false
+        if (!exploringByTouch(host.context)) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE -> {
-                val hit = nodes().firstOrNull { it.bounds.contains(event.x, event.y) }?.id ?: View.NO_ID
+                val hit = nodes().filter { it.bounds.contains(event.x, event.y) }   // the smallest: a donut, not the board
+                    .minByOrNull { it.bounds.width() * it.bounds.height() }?.id ?: View.NO_ID
                 setHovered(hit)
                 return hit != View.NO_ID
             }
@@ -122,15 +133,26 @@ internal class CanvasAccess(
         if (old != View.NO_ID) send(old, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT)
     }
 
-    /** Compares the nodes with the last ones told; when they changed, TalkBack is told to read them again. */
+    /**
+     * Compares the nodes with the last ones told; when they changed, TalkBack is told to read them again. When
+     * a new scene came to the front, the focus moves to its [lead] node.
+     */
     fun refresh() {
         val list = nodes()
+        val front = lead()
+        if (front != lastLead && lastLead == View.NO_ID) away = focused   // leaving the board: come back here afterwards
         val sig = signature(list)
-        if (sig == lastSig) return
-        lastSig = sig
-        if (list.none { it.id == focused }) focused = View.NO_ID
-        if (list.none { it.id == hovered }) hovered = View.NO_ID
-        send(View.NO_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        if (sig != lastSig) {
+            lastSig = sig
+            if (list.none { it.id == focused }) focused = View.NO_ID
+            if (list.none { it.id == hovered }) hovered = View.NO_ID
+            send(View.NO_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+        }
+        if (front == lastLead) return
+        lastLead = front
+        val goal = if (front == View.NO_ID) away else front
+        if (goal != View.NO_ID && exploringByTouch(host.context))
+            performAction(goal, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
     @Suppress("DEPRECATION")
@@ -166,5 +188,12 @@ internal class CanvasAccess(
 }
 
 /** A box on the canvas that TalkBack can read and, when [clickable], press. [bounds] are view pixels. */
-internal fun accessNode(id: Int, label: String, r: RectF, act: (() -> Unit)? = null, selected: Boolean = false) =
-    AccessNode(id, label, RectF(r), act != null, selected, act)
+internal fun accessNode(
+    id: Int, label: String, r: RectF, act: (() -> Unit)? = null, selected: Boolean = false, heading: Boolean = false,
+) = AccessNode(id, label, RectF(r), act != null, selected, act, heading)
+
+/** True while someone explores the screen with TalkBack: a finger reads, and a double-tap presses. */
+internal fun exploringByTouch(context: Context): Boolean {
+    val am = context.getSystemService(AccessibilityManager::class.java) ?: return false
+    return am.isEnabled && am.isTouchExplorationEnabled
+}

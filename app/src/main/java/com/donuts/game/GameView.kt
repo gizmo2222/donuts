@@ -424,7 +424,11 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal val scratchRectF = RectF()
 
     // TalkBack: virtual nodes for the canvas (GameAccess.kt), refreshed every few frames while it is on
-    internal val access by lazy { CanvasAccess(this, ::used) { accessNodes() } }
+    internal val access by lazy { CanvasAccess(this, { usedByAccess() }, { leadNode() }, { tellChange(it) }) { accessNodes() } }
+    internal val accessNews = AccessNews()
+    /** Speaks a line through TalkBack; tests put their own in to read what was said. */
+    @Suppress("DEPRECATION")   // API 36 prefers live regions, which a canvas has no views for; the call still works
+    internal var accessVoice: (String) -> Unit = { announceForAccessibility(it) }
     internal var accessTickMs = 0L
     internal val accessRefresh = Runnable { access.refresh() }
 

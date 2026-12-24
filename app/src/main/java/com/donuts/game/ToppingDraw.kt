@@ -54,6 +54,7 @@ internal fun GameView.checkSeason(now: Long) {
     prefs.seasonSeen = seasonId
     wearSeason(s)
     toppingFlySeason = s; toppingFlyMs = now
+    tell("A new topping: ${seasonName(s)}!", now)
     hintCells = emptyList()
     if (prefs.soundEnabled)  soundEngine.playFriend(s.ordinal)
     if (prefs.hapticEnabled) hapticEngine.milestone()
@@ -70,6 +71,7 @@ internal fun GameView.checkToppings(now: Long) {
     prefs.toppingsEarned = prefs.toppingsEarned + 1
     wearTopping(t)
     toppingFlyTop = t; toppingFlySeason = null; toppingFlyMs = now
+    tell("A new topping: ${toppingName(t)}!", now)
     hintCells = emptyList()
     if (prefs.soundEnabled)  soundEngine.playFriend(t.ordinal)
     if (prefs.hapticEnabled) hapticEngine.milestone()

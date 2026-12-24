@@ -288,7 +288,7 @@ internal fun GameView.drawSettings(canvas: Canvas, now: Long) {
     val pl = panelRect.left; val pw = panelRect.width(); val pt = panelRect.top
 
     // Title
-    val title = when (settingsPage) { SETTINGS_KID -> "Settings"; SETTINGS_GATE -> "Grown-ups only"; else -> "Grown-ups" }
+    val title = settingsTitle(settingsPage)
     val sizes = settingsSizes
     drawOutlinedText(canvas, title, pl + pw / 2f, pt + sizes.title * 0.443f * k, min(30f, sizes.title * 0.5f) * k, Color.WHITE)
 

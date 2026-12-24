@@ -61,4 +61,5 @@ internal class AccessNode(
     val clickable: Boolean,
     val selected: Boolean = false,
     val act: (() -> Unit)? = null,
+    val heading: Boolean = false,
 )

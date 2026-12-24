@@ -43,6 +43,7 @@ internal fun GameView.advancePrompt(now: Long) {
             p = next; prompt = next; promptPopMs = now
             if (next.complete) {
                 promptsFinished++; promptDoneMs = now
+                tell("${promptWords(next)}!", now)
                 palReact(PalReaction.CHEER, now)
                 if (prefs.soundEnabled)  soundEngine.playPromptDone()
                 if (prefs.hapticEnabled) hapticEngine.milestone()
@@ -59,6 +60,7 @@ internal fun GameView.advancePrompt(now: Long) {
         prompt = fresh
         promptSeen = board.donutsCleared[PROMPT_TYPES[fresh.type]] ?: 0
         promptDoneMs = -1L; promptPopMs = now
+        tell(promptWords(fresh).replaceFirst("Goal", "New goal") + ".", now)
         savePrompt(fresh)
     }
 }

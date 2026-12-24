@@ -20,6 +20,7 @@ internal fun GameView.checkFriends(now: Long) {
     val idx = FriendRules.next(displayedLifetime(), prefs.friendsMet, DRAWN) ?: return
     prefs.friendsMet = idx + 1
     friendFlyIdx = idx; friendFlyMs = now
+    tell("A new donut friend: ${FriendRules.FRIENDS[idx].name}!", now)
     hintCells = emptyList()
     if (prefs.soundEnabled)  soundEngine.playFriend(idx)
     if (prefs.hapticEnabled) hapticEngine.milestone()
