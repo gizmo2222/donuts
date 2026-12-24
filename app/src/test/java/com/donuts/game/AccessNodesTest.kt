@@ -274,6 +274,27 @@ class AccessNodesTest : GameInputTestBase() {
         }
     }
 
+    /** The question alone takes longer to hear than the 1.5 seconds a tap has. */
+    @Test
+    fun aConfirmWaitsUntilItsQuestionHasBeenHeard() {
+        talkBackOn()
+        for ((button, armed) in listOf(
+            "New game, tap twice" to "New game? Tap again to start over",
+            "Reset stickers, tap twice" to "Clear all stickers? Tap again to clear",
+        )) {
+            val v = planted()
+            openGrownUps(v)
+            click(v, button)
+            TestViews.advance(CONFIRM_HEARD_MS)
+            assertTrue(labels(v).toString(), labels(v).contains(button))   // too late, so it asks again
+            click(v, button)
+            TestViews.advance(CONFIRM_HEARD_MS - 1_000)
+            assertTrue(v.settingsOpen)
+            assertTrue(click(v, armed))
+            assertFalse(v.settingsOpen)
+        }
+    }
+
     @Test
     fun refreshForgetsAFocusThatIsNoLongerOnScreen() {
         val v = planted()

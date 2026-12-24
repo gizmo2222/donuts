@@ -93,8 +93,8 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal val motionLabels = arrayOf("Bouncy", "Calm")
 
     // "Start over" two-tap confirm. It lives in Settings so a stray tap cannot wipe the board.
-    internal val newGameConfirm   = TwoTapConfirm(1500L)
-    internal val stickersConfirm  = TwoTapConfirm(1500L)
+    internal val newGameConfirm   = TwoTapConfirm(CONFIRM_MS)
+    internal val stickersConfirm  = TwoTapConfirm(CONFIRM_MS)
     internal val appVersion: String = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     } catch (_: Exception) { "" }

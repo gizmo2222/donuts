@@ -64,6 +64,23 @@ class TwoTapConfirmTest {
         assertTrue(c.isArmed(1100))
     }
 
+    @Test fun aTapCanAskForMoreTimeAndTheNextOneDoesNotKeepIt() {
+        val c = TwoTapConfirm(1000)
+        c.tap(0, 8000)
+        assertEquals(0.5f, c.progress(4000), 0.001f)
+        assertTrue(c.isArmed(7999))
+        assertFalse(c.isArmed(8000))
+        c.tap(9000)
+        assertFalse(c.isArmed(10_000))
+        c.tap(20_000, 8000)
+        assertTrue(c.tap(27_000))
+    }
+
+    /** The bar on the button drains until the window closes, so the drawing must not rest before that. */
+    @Test fun theLongWindowClosesBeforeTheDrawingRests() {
+        assertTrue(CONFIRM_HEARD_MS < Stillness.REST_AFTER_MS)
+    }
+
     @Test fun lastMillisecondStillConfirms() {
         val c = TwoTapConfirm(1000)
         c.tap(0)

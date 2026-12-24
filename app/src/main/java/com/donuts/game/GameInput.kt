@@ -121,11 +121,11 @@ internal fun GameView.handleSettingsTap(hit: Int) {
         42, 43, 44 -> { prefs.windDownMin = WindDown.OPTIONS[hit - 42]; windDownPlayedMs = 0L; windDownShown = false }
         6 -> {
             stickersConfirm.cancel()
-            if (newGameConfirm.tap(now)) { startOver(); closeSettings(); tell("New game, a fresh board.", now) }
+            if (newGameConfirm.tap(now, confirmMs())) { startOver(); closeSettings(); tell("New game, a fresh board.", now) }
         }
         9 -> {
             newGameConfirm.cancel()
-            if (stickersConfirm.tap(now)) { resetStickers(); tell("Stickers cleared, a fresh board.", now) }
+            if (stickersConfirm.tap(now, confirmMs())) { resetStickers(); tell("Stickers cleared, a fresh board.", now) }
         }
         14 -> turnSettingsPage(SETTINGS_GATE)
         15 -> turnSettingsPage(SETTINGS_KID)

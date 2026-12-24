@@ -219,6 +219,9 @@ internal fun GameView.leadNode(): Int = when {
 internal fun GameView.accessOn(): Boolean =
     context.getSystemService(AccessibilityManager::class.java)?.isEnabled == true
 
+/** How long "Tap again" on a confirm button counts. */
+internal fun GameView.confirmMs(): Long = if (accessOn()) CONFIRM_HEARD_MS else CONFIRM_MS
+
 /** News for TalkBack, said when the donuts next stand still; nothing is kept while no service listens (B53). */
 internal fun GameView.tell(words: String?, now: Long) { if (words != null && accessOn()) accessNews.add(words, now) }
 
