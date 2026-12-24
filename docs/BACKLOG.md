@@ -90,4 +90,5 @@ P1 hurts a child a lot, P2 noticeable, P3 polish.
 - 2026-12-23, Nick: "Fix all the issues" (B43-B59, the audit of that day). B54 was read as decided by it; B46 still needs
   the address. The audit's small findings without a row went along (`9fd2862`: the tick's green, the counter's strings).
   Two stay as they are: the voice engine made anew on each visit, and arithmetic as the parent gate's question.
-  Merged into master the same day, on Nick's word (up to `876a1d5`); not in a release yet.
+  Merged into master the same day, on Nick's word (up to `876a1d5`), and released to closed testing in 2.0.8 on
+  2026-12-24.
