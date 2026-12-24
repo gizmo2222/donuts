@@ -34,7 +34,7 @@ Tap the gear above the board:
 
 - **Sound** — on / off (on by default)
 - **Hints** — on / off; when on, a valid chain is highlighted after 5 seconds idle
-- **Donut size** — Big (6×6 board, the default, five donut types so long chains come easier) or Small (8×8 board, all six)
+- **Donut size** — Big (6×6 board, the default, five donut types so long chains come easier) or Small (8×8 board, all six); Small needs a screen where each donut is still at least 48 dp (about 410 dp wide), and says "Too tiny here" on a narrower one
 - **New game** — fresh board and counter (tap twice to confirm)
 
 Stickers live behind the medal above the board. Each locked sticker says what to do to earn it.
@@ -171,7 +171,7 @@ donuts/
 │   └── AndroidManifest.xml
 ├── .claude/settings.json.disabled — the old auto-push hook, kept for reference
 ├── docs/              — overhaul state, findings, research, summary, backlog, and the privacy policy
-│                        and parent promise (privacy-policy.md, parent-promise.md)
+│                        and parent promise (privacy-policy.md, parent-promise.md; _layouts/ is the web page round them)
 ├── tools/             — PowerShell helpers (check, coverage, mutate, emu, gallery, balance, code-map,
 │                        bump-version); see tools/README.md
 ├── release.ps1        — builds the signed release bundle
@@ -184,16 +184,17 @@ donuts/
 
 - `GameView` is one class split across files: `GameView.kt` holds the state and the frame order, and each other `GameView:` file above holds `internal` extension functions for one area
 - Fully canvas-drawn: no XML layouts for the game or home screen
-- `SurfaceView` rendered through a GPU-backed canvas (`lockHardwareCanvas`, API 26+) with a software fallback; the render thread paces itself to a 16 ms budget and stops on `surfaceDestroyed`
+- Both screens are plain hardware-accelerated `View`s: drawing, touch, TalkBack and saving run on the main thread, one frame per screen refresh, so there are no locks
+- A screen draws only while something moves: 30 s after the last touch or animation the idle loops have slowed to a stop and it draws nothing (`Stillness`), and 3 minutes after the last touch it no longer keeps the display on (`ScreenAwake`)
 - Every size is expressed in design-dp through `UiScale` (density, boosted up to 1.5x on tablets); layout stays inside the window insets
 - Pieces are painted once per layout into sprite bitmaps and blitted per frame; the vector painters (six donut silhouettes and the ball) only run when sprites are rebuilt
-- Render loop is allocation-free: scratch `Path`/`RectF` objects reused every frame, trig tables precomputed at init time
+- The render loop reuses its scratch `Path`/`RectF` objects every frame; trig tables are precomputed at init time
 - All animations are time-based (`SystemClock.elapsedRealtime()`) with `easeOutQuint`; confetti physics is time-based too, so it is correct at any frame rate
 - Reduced motion is honoured through the system animator scale
-- Thread safety: touch events synchronized on the surface `holder`; float labels on their own lock
+- Sounds are short tunes rendered once into WAV files in the cache folder at the phone's own sample rate and played from memory by `SoundPool`
+- TalkBack reads every screen and can play the board: a double tap on a donut starts or grows a chain, a double tap on its last donut pops it, and pops, stickers and hints are said once the donuts stand still
 - Power-ups computed via `peekChainClear()` (pure/non-mutating) before board mutation so bonus cells animate correctly
 - Cascades animate one pass at a time (POPPING then DROPPING, repeated); every cascade pop counts toward the total, milestones, and stickers
-- Debug builds log `fps`, canvas path, and lock/draw/post times once a second under the `Donuts` tag
 
 ## Requirements
 

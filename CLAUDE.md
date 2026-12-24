@@ -4,10 +4,11 @@ Users, brand, look and the accessibility bar are in `.impeccable.md`. Read it be
 
 ## What this is
 
-Donuts for Steven: an Android match-3 game in Kotlin (min API 26). One module, `app`. The views draw on a
-`SurfaceView` canvas from a render thread; there are no layouts, Compose or web views. Game rules (`GameBoard`
-and the small pure helpers) have no Android types and are unit tested on the JVM. Released through Google Play
-closed testing; see the README for the release checklist.
+Donuts for Steven: an Android match-3 game in Kotlin (min API 26). One module, `app`. The two screens
+are plain hardware-drawn `View`s: all drawing, touch, TalkBack and saving runs on the main thread, and a screen stops
+drawing when nothing moves (`Stillness`). There are no layouts, Compose or web views. Game rules (`GameBoard` and the
+small pure helpers) have no Android types and are unit tested on the JVM. Released through Google Play closed testing;
+see the README for the release checklist.
 
 ## Build, run and test
 
