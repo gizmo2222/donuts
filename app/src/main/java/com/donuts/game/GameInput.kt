@@ -467,12 +467,16 @@ private fun GameView.touchHud(action: Int, x: Float, y: Float, now: Long): Boole
     return over || action != MotionEvent.ACTION_MOVE
 }
 
-/** The system took the touch away. If it began at the screen edge beside the board, that was its Back swipe. */
-private fun GameView.noteStrayBack(now: Long) {
+/**
+ * A touch is over. If it began at the screen edge beside the board, it may have been the system's Back swipe: surely
+ * when the system [tookOver], perhaps when a quick drag just ended.
+ */
+private fun GameView.noteStrayBack(tookOver: Boolean, now: Long) {
     val edge = 48f * resources.displayMetrics.density
     val x = chainPointer.landX; val y = chainPointer.landY
     val beside = x < edge || x > surfaceW - edge
-    if (beside && y >= boardTop && y <= boardTop + cellSize * board.rows) strayBack.cancelled(now)
+    if (!beside || y < boardTop || y > boardTop + cellSize * board.rows) return
+    if (tookOver) strayBack.cancelled(now) else if (chainPointer.dragging) strayBack.lifted(now)
 }
 
 /** Every touch on the game screen: finger ownership, the open panel, the HUD buttons, a held finger, then the board. */
@@ -530,7 +534,8 @@ internal fun GameView.handleTouch(event: MotionEvent): Boolean {
     if (action == MotionEvent.ACTION_DOWN && resumeLift(px, py)) return true
 
     if (panel) { touchPanel(action, px, py); return true }
-    if (act == MotionEvent.ACTION_CANCEL) noteStrayBack(now)      // the whole touch, not one lifted palm
+    // The whole touch, not one lifted palm
+    if (act == MotionEvent.ACTION_CANCEL || act == MotionEvent.ACTION_UP) noteStrayBack(act == MotionEvent.ACTION_CANCEL, now)
     if (touchHud(action, px, py, now)) return true
     if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) followEdge(py)
 

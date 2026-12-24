@@ -330,6 +330,42 @@ class RestingThumbTest : GameInputTestBase() {
         }
     }
 
+    /** A drag from [x], [y] into the board that is over at once; Back may come [thenMs] behind it. */
+    private fun flick(v: GameView, x: Float, y: Float, thenMs: Long = 100) {
+        val inward = if (x < v.surfaceW / 2f) v.cellSize else -v.cellSize
+        TestViews.touch(v, DOWN, x, y)
+        TestViews.touch(v, MOVE, x + inward, y)
+        TestViews.touch(v, UP, x + inward, y)
+        TestViews.advance(thenMs)
+    }
+
+    @Test
+    fun aFlickTooQuickForTheSystemToTakeOverKeepsTheGameOnceToo() {
+        for (right in listOf(false, true)) {
+            val v = planted()
+            val x = if (right) v.surfaceW - 3f else 3f
+            val y = v.boardTop + v.cellSize / 2f
+            flick(v, x, y)
+            assertTrue("dropped", v.onBackPressed())
+            flick(v, x, y)
+            assertFalse("meant", v.onBackPressed())
+        }
+    }
+
+    @Test
+    fun anOrdinaryLiftDoesNotHoldBackUp() {
+        val v = planted()
+        val y = v.boardTop + v.cellSize / 2f
+        flick(v, 3f, y, thenMs = 1_500)
+        assertFalse("long after the drag", v.onBackPressed())
+        TestViews.touch(v, DOWN, 3f, y)
+        TestViews.touch(v, UP, 4f, y)
+        assertFalse("after a tap", v.onBackPressed())
+        val (x, mid) = TestViews.cellCenter(v, 3, 3)
+        flick(v, x, mid)
+        assertFalse("after a drag in the middle of the board", v.onBackPressed())
+    }
+
     @Test
     fun backLeavesAtOnceWhenNoChainWasInvolved() {
         val v = planted()
