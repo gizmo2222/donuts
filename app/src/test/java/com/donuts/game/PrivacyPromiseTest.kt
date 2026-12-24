@@ -66,4 +66,18 @@ class PrivacyPromiseTest {
             Regex("""^\s*implementation\s+(platform|project|files|fileTree)\b""", RegexOption.MULTILINE)
                 .containsMatchIn(gradle))
     }
+
+    @Test fun thePublishedPolicyPageAsksNothingOfOtherSites() {
+        // GitHub Pages puts docs\privacy-policy.md into this layout; the theme's own one loads a script from a CDN.
+        val layout = File("../docs/_layouts/default.html").readText().substringAfter("endcomment -%}")
+        val policy = File("../docs/privacy-policy.md").readText()
+        assertTrue("the policy's text is on the page", "{{ content }}" in layout)
+        for ((name, page) in listOf("layout" to layout, "policy" to policy)) {
+            assertFalse("a script in the $name", "<script" in page)
+            assertFalse("the $name loads something from another site",
+                Regex("""\bsrc\s*=|<link[^>]*href\s*=\s*["'](https?:)?//|!\[""").containsMatchIn(page))
+        }
+        assertFalse("a link to the site's root, where there is no page",
+            Regex("""["']/["']\s*\|\s*(absolute|relative)_url""").containsMatchIn(layout))
+    }
 }
