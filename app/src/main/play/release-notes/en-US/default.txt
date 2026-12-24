@@ -1,2 +1,8 @@
-Behind-the-scenes update to get ready for the Play store.
-Nothing changes in the game.
+The game cheers out loud in the phone's own voice: Wow! Amazing! Shuffle time! There's a Voice switch in Settings.
+A thumb resting on the screen no longer blocks play.
+The star and gear open when you lift your finger.
+The screen can go to sleep when nobody is playing.
+Board, stickers and settings fit small and wide screens better.
+With Motion on Calm, words and confetti hold still.
+TalkBack can now play the board.
+Lots of small fixes.
