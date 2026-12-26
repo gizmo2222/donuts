@@ -1,10 +1,18 @@
 # Next build
 
 2.0.8 (versionCode 40) went live in closed testing on 2026-12-24 and is on internal testing as well. It carries the
-voice cheers (B5) and the fixes from the audit of 2026-12-23 (B43-B59). Nothing is queued for the next build.
+voice cheers (B5) and the fixes from the audit of 2026-12-23 (B43-B59). One change waits for the next build (item 1).
 Ideas for later builds are ranked in `docs\research.md` and listed under Deferred in `docs\overhaul-state.md`.
 
 Add an item here as `## N. Title`, with Problem, Decided, Where and Done when, and delete it once it ships.
+
+## 1. 8x8 on phones like a Galaxy S24 (B62)
+
+- Problem: 2.0.8 offers 8x8 only where a donut is 48 dp wide. Nick's Galaxy S24 is refused, although its donuts would be
+  7.7 mm wide, more than on a Pixel 8a, which passes.
+- Decided: Nick on 2026-12-25, "Allow 8x8". A donut 7.4 mm wide on the glass is enough as well.
+- Where: `LayoutMath.fingerWide` and `TOUCH_MM`, on master since bd5da09.
+- Done when: a build with it is in closed testing (ask Nick before the upload) and Nick has picked 8x8 on the S24.
 
 ## State on 2026-12-24 (hand-over)
 
