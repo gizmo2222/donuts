@@ -1,8 +1,9 @@
 # Next build
 
 2.0.8 (versionCode 40) went live in closed testing on 2026-12-24 and is on internal testing as well. It carries the
-voice cheers (B5) and the fixes from the audit of 2026-12-23 (B43-B59). One change waits for the next build (item 1).
-Ideas for later builds are ranked in `docs\research.md` and listed under Deferred in `docs\overhaul-state.md`.
+voice cheers (B5) and the fixes from the audit of 2026-12-23 (B43-B59). Two changes wait for the next build (items 1
+and 2). On 2026-12-25 Nick answered "Not yet" to releasing 2.0.9. Ideas for later builds are ranked in
+`docs\research.md` and listed under Deferred in `docs\overhaul-state.md`.
 
 Add an item here as `## N. Title`, with Problem, Decided, Where and Done when, and delete it once it ships.
 
@@ -13,6 +14,18 @@ Add an item here as `## N. Title`, with Problem, Decided, Where and Done when, a
 - Decided: Nick on 2026-12-25, "Allow 8x8". A donut 7.4 mm wide on the glass is enough as well.
 - Where: `LayoutMath.fingerWide` and `TOUCH_MM`, on master since bd5da09.
 - Done when: a build with it is in closed testing (ask Nick before the upload) and Nick has picked 8x8 on the S24.
+
+## 2. Reset clears the whole game (B63)
+
+- Problem: in 2.0.8 the grown-ups' "Reset stickers" leaves the friends, toppings, donut shop, season look, picture goal
+  and first-run demo behind.
+- Decided: Nick on 2026-12-25, "Reset on donuts for Steven should reset the whole game." The button is now "Reset
+  progress". The settings and the play tally stay.
+- Where: `Prefs.clearProgress` and `GameView.resetProgress`, on master since 71da354.
+- With the release: `docs\privacy-policy.md` still describes "Reset stickers", because a push puts that page live and
+  testers have 2.0.8. Change its date and that sentence, to: "Inside the game, **Reset progress** on the grown-ups page
+  of the settings clears all of it but the settings and the play tally, and the how-to-play hint shows again."
+- Done when: a build with it is in closed testing (ask Nick before the upload) and the privacy policy says the same.
 
 ## State on 2026-12-24 (hand-over)
 

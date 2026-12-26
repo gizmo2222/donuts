@@ -36,6 +36,7 @@ Tap the gear above the board:
 - **Hints** — on / off; when on, a valid chain is highlighted after 5 seconds idle
 - **Donut size** — Big (6×6 board, the default, five donut types so long chains come easier) or Small (8×8 board, all six); Small needs a screen where each donut is still at least 48 dp or 7.4 mm wide (a screen about 63 mm across), and says "Too tiny here" on a narrower one
 - **New game** — fresh board and counter (tap twice to confirm)
+- **Reset progress** — the whole game from the start: board, stickers, donut box, friends, toppings and the donut shop on the home screen (tap twice to confirm). The settings and the play tally stay
 
 Stickers live behind the medal above the board. Each locked sticker says what to do to earn it.
 
