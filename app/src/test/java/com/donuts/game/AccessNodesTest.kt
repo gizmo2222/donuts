@@ -110,7 +110,7 @@ class AccessNodesTest : GameInputTestBase() {
         assertTrue(node(v, "Size: Big, 6 by 6").selected)
         assertTrue(l.contains("Motion: Bouncy"))
         assertTrue(l.contains("New game, tap twice"))
-        assertTrue(l.contains("Reset stickers, tap twice"))
+        assertTrue(l.contains("Reset progress, tap twice"))
         assertTrue(l.any { it.startsWith("Rest reminder: ") })
         assertTrue(click(v, "New game, tap twice"))
         assertTrue(labels(v).contains("New game? Tap again to start over"))
@@ -254,7 +254,7 @@ class AccessNodesTest : GameInputTestBase() {
     fun theSecondPressOnAConfirmTellsOnlyWhatItDid() {
         for ((button, armed, news) in listOf(
             Triple("New game, tap twice", "New game? Tap again to start over", "New game, a fresh board."),
-            Triple("Reset stickers, tap twice", "Clear all stickers? Tap again to clear", "Stickers cleared, a fresh board."),
+            Triple("Reset progress, tap twice", "Clear all progress? Tap again to clear", "Progress cleared, a fresh board."),
         )) {
             val v = planted()
             val said = mutableListOf<String>()
@@ -280,7 +280,7 @@ class AccessNodesTest : GameInputTestBase() {
         talkBackOn()
         for ((button, armed) in listOf(
             "New game, tap twice" to "New game? Tap again to start over",
-            "Reset stickers, tap twice" to "Clear all stickers? Tap again to clear",
+            "Reset progress, tap twice" to "Clear all progress? Tap again to clear",
         )) {
             val v = planted()
             openGrownUps(v)

@@ -5,7 +5,7 @@ data class Friend(val name: String, val isBall: Boolean)
 
 /**
  * Which donut friend a box slot fill reveals. The order is fixed, never random, and met friends are
- * kept forever. Friend i is met once the box slots ever filled (across all boxes) reach [REVEAL_AT] i.
+ * kept until Reset progress. Friend i is met once the box slots ever filled (across all boxes) reach [REVEAL_AT] i.
  */
 object FriendRules {
     val FRIENDS: List<Friend> = listOf(

@@ -151,7 +151,7 @@ class SmallScreenPanelsTest : GameInputTestBase() {
 
     @Test fun aLabelIsCutAtTheSpaceNearestItsMiddle() {
         assertEquals("Captain".length, middleSpace("Captain Glaze"))
-        assertEquals("Reset".length, middleSpace("Reset stickers"))
+        assertEquals("Reset".length, middleSpace("Reset progress"))
         assertEquals("one two".length, middleSpace("one two three"))
         assertEquals(-1, middleSpace("Snowflakes"))
     }

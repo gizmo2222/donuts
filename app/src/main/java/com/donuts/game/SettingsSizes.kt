@@ -18,7 +18,7 @@ internal class SettingsSizes(private val room: Float, val font: Float) {
     /** The choice buttons, centred in the row. */
     val choice  = size(60f, TOUCH_DP)
     val gap     = size(24f, 8f)
-    /** Grown-ups on the first page; New game and Reset stickers on the last. */
+    /** Grown-ups on the first page; New game and Reset progress on the last. */
     val wide    = size(56f, TOUCH_DP)
     val pad     = size(16f, 10f)
     val close   = size(56f, TOUCH_DP)

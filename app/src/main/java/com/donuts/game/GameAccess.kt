@@ -143,7 +143,7 @@ private fun GameView.settingsNodes(out: MutableList<AccessNode>) {
             for (j in WindDown.OPTIONS.indices)
                 add(42 + j, "Rest reminder: ${WindDown.LABELS[j]}", restRects[j], prefs.windDownMin == WindDown.OPTIONS[j])
             add(6, if (newGameConfirm.isArmed(now)) "New game? Tap again to start over" else "New game, tap twice", settingsResetRect)
-            add(9, if (stickersConfirm.isArmed(now)) "Clear all stickers? Tap again to clear" else "Reset stickers, tap twice", settingsStickersRect)
+            add(9, if (stickersConfirm.isArmed(now)) "Clear all progress? Tap again to clear" else "Reset progress, tap twice", settingsStickersRect)
             if (!settingsTallyRect.isEmpty) out += accessNode(ACCESS_TALLY, tallyLines.joinToString(". "),
                 RectF(settingsTallyRect).apply { offset(0f, dy) })
             add(7, "Done", settingsCloseRect)

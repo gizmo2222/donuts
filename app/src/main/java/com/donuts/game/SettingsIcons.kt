@@ -246,7 +246,7 @@ internal fun GameView.drawRestartIcon(canvas: Canvas, cx: Float, cy: Float, r: F
 }
 
 /**
- * The icon on a tap-twice button: a round arrow (New game) or a star (Reset stickers). While
+ * The icon on a tap-twice button: a round arrow (New game) or a star (Reset progress). While
  * armed it pulses, unless reduced motion is on.
  */
 internal fun GameView.drawConfirmIcon(canvas: Canvas, now: Long, cx: Float, cy: Float, r: Float, restart: Boolean, armed: Boolean) {

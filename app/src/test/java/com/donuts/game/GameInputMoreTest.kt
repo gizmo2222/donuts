@@ -254,10 +254,10 @@ class GameInputMoreTest : GameInputTestBase() {
     }
 
     @Test
-    fun resetStickersCancelsAWaitingAllTwelveParty() {
+    fun resetProgressCancelsAWaitingAllTwelveParty() {
         val v = planted()
         v.allStickersParty = true
-        v.resetStickers()
+        v.resetProgress()
         assertFalse(v.allStickersParty)
     }
 

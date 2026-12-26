@@ -13,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The donut shop on the home screen: under PLAY at every gallery size, each piece painted in its spot, kept forever. */
+/** The donut shop on the home screen: under PLAY at every gallery size, each piece painted in its spot, kept until a reset. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ShopSceneTest {
@@ -158,20 +158,27 @@ class ShopSceneTest {
         assertEquals(9, p.shopSeen)
     }
 
-    @Test fun lifetimeDonutsBuildTheShopAndResetStickersCannotTakeItDown() {
+    @Test fun lifetimeDonutsBuildTheShopAndOnlyResetProgressTakesItDown() {
         val p = prefs()
         assertEquals(0, mainView(1080, 2400).shopEarned)
         p.lifetimeDonuts = ShopPiece.WINDOW_DONUTS.unlockAt
         val mv = mainView(1080, 2400)
         assertEquals(3, mv.shopEarned)
         assertEquals(3, p.shopEarned)
-        p.lifetimeDonuts = 0                                  // what Reset stickers does
+        p.lifetimeDonuts = 0                                  // what Reset stickers left up to 2.0.8
         mv.refreshShop()
         assertEquals(3, mv.shopEarned)
         p.lifetimeDonuts = ShopPiece.LAMP.unlockAt
         mv.refreshShop()
         assertEquals(4, mv.shopEarned)
         assertEquals(4, p.shopEarned)
+        p.shopSeen = 4
+        p.clearProgress()
+        mv.refreshShop()
+        assertEquals(listOf(0, 0, 0), listOf(mv.shopEarned, p.shopEarned, p.shopSeen))
+        p.lifetimeDonuts = ShopPiece.SIGN.unlockAt
+        mv.refreshShop()
+        assertEquals(1, mv.shopEarned)
     }
 
     /** A full shop paints its pieces on the home screen at every size, inside the shop's box. */

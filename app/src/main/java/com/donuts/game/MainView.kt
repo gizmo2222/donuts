@@ -137,7 +137,7 @@ class MainView(context: Context, private val onPlay: () -> Unit) : View(context)
         shopRect.set(cx - tall * SHOP_ASPECT / 2f, bottom - tall, cx + tall * SHOP_ASPECT / 2f, bottom)
     }
 
-    /** Reads lifetime donuts and keeps every shop piece already built (saved, so Reset stickers cannot take one away). */
+    /** Reads lifetime donuts and keeps every shop piece already built (saved; only Reset progress empties the shop). */
     fun refreshShop() {
         val prefs = Prefs(context)
         shopEarned = ShopRules.kept(prefs.lifetimeDonuts, prefs.shopEarned)

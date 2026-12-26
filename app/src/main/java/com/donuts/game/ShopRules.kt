@@ -26,7 +26,7 @@ data class ShopReveal(val shown: Int, val pop: Float) {
     val settled: Int get() = if (pop >= 1f) shown else shown - 1
 }
 
-/** Which shop pieces Steven has, from lifetime donuts. Pieces stay once earned, even after Reset stickers. Pure. */
+/** Which shop pieces Steven has, from lifetime donuts. Pieces stay once earned, until Reset progress. Pure. */
 object ShopRules {
     /** Every piece in the order they are earned. */
     val PIECES = ShopPiece.values().toList()
@@ -41,7 +41,7 @@ object ShopRules {
     /** How many pieces [lifetime] donuts have earned. */
     fun due(lifetime: Int): Int = PIECES.count { lifetime >= it.unlockAt }
 
-    /** Pieces to show: never fewer than [saved], so a lifetime reset keeps the shop as built. */
+    /** Pieces to show: never fewer than [saved], so a shop once built stays (Reset progress clears both numbers). */
     fun kept(lifetime: Int, saved: Int): Int = max(due(lifetime), saved.coerceIn(0, COUNT))
 
     /** Whether [piece] is in a shop with [earned] pieces. */

@@ -86,17 +86,17 @@ class Prefs(context: Context) {
         get()  = p.getInt("stickers_announced", -1)
         set(v) { p.edit().putInt("stickers_announced", v).apply() }
 
-    // Donut friends met so far (0..12, see FriendRules). Kept forever: resetStickers leaves this alone on purpose.
+    // Donut friends met so far (0..12, see FriendRules). They stay until a grown-up taps Reset progress.
     var friendsMet: Int
         get()  = p.getInt("friends_met", 0).coerceIn(0, FriendRules.FRIEND_COUNT)
         set(v) { p.edit().putInt("friends_met", v).apply() }
 
-    // Toppings earned so far (0..ToppingRules.EARNABLE, PLAIN not counted). Kept forever like friendsMet.
+    // Toppings earned so far (0..ToppingRules.EARNABLE, PLAIN not counted). They stay like friendsMet.
     var toppingsEarned: Int
         get()  = p.getInt("toppings_earned", 0).coerceIn(0, ToppingRules.EARNABLE)
         set(v) { p.edit().putInt("toppings_earned", v).apply() }
 
-    // Shop pieces built on the home screen (0..ShopRules.COUNT, see ShopRules.kept). Kept forever like friendsMet.
+    // Shop pieces built on the home screen (0..ShopRules.COUNT, see ShopRules.kept). They stay like friendsMet.
     var shopEarned: Int
         get()  = p.getInt("shop_earned", 0).coerceIn(0, ShopRules.COUNT)
         set(v) { p.edit().putInt("shop_earned", v).apply() }
@@ -136,7 +136,23 @@ class Prefs(context: Context) {
         get()  = p.getString("saved_board", null)
         set(v) { p.edit().apply { if (v == null) remove("saved_board") else putString("saved_board", v) }.apply() }
 
+    /**
+     * Forgets everything Steven has earned, started or been shown, as on a fresh install (Reset progress). The
+     * grown-ups' settings and the play tally are not in [PROGRESS_KEYS] and stay.
+     */
+    fun clearProgress() {
+        val edit = p.edit()
+        for (key in PROGRESS_KEYS) edit.remove(key)
+        edit.putInt("stickers_announced", 0).apply()   // not "never set": the next sticker gets its reveal
+    }
+
     companion object {
+        /** What [clearProgress] forgets. ResetProgressTest fails until a new saved value is sorted in or out. */
+        private val PROGRESS_KEYS = arrayOf(
+            "lifetime_donuts", "hs_6x6", "hs_8x8", "best_chain", "golden_popped", "sessions", "stickers_announced",
+            "friends_met", "toppings_earned", "topping", "season_look", "season_seen", "shop_earned", "shop_seen",
+            "party_meter", "party_left", "picture_prompt", "tutorial_seen", "saved_board"
+        )
         /** The board sizes Settings offers; anything else stored falls back to [DEFAULT_GRID]. */
         val GRID_SIZES = intArrayOf(6, 8)
         const val DEFAULT_GRID = 6

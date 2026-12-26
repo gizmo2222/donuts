@@ -26,7 +26,7 @@ class ShopRulesTest {
 
     @Test fun keptNeverDropsBelowWhatWasSavedAndIgnoresBadSavedValues() {
         assertEquals(2, ShopRules.kept(ShopPiece.AWNING.unlockAt, 0))
-        assertEquals(4, ShopRules.kept(0, 4))                         // Reset stickers zeroed lifetime: the shop stays
+        assertEquals(4, ShopRules.kept(0, 4))                         // the total was zeroed (2.0.8 and before): the shop stays
         assertEquals(3, ShopRules.kept(ShopPiece.WINDOW_DONUTS.unlockAt, 1))
         assertEquals(0, ShopRules.kept(0, -5))
         assertEquals(ShopRules.COUNT, ShopRules.kept(0, 99))

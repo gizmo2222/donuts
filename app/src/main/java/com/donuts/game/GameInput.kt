@@ -8,7 +8,7 @@ import kotlin.math.*
 // Touch handling: panel hits, dragging a chain, releasing it, New game.
 // Part of GameView: these are extension functions on it, split out of GameView.kt.
 
-// Panel hit ids: 0-5 option buttons (sound, hints, size), 10-11 buzz, 6 New game, 9 Reset stickers, 7 Done,
+// Panel hit ids: 0-5 option buttons (sound, hints, size), 10-11 buzz, 6 New game, 9 Reset progress, 7 Done,
 // 8 outside the panel, 14 Grown-ups (Steven's page), 15 Back (the gate), 30+d keypad digit d, 40-41 Bouncy/Calm,
 // 18-19 Voice on/off (only while the phone has an offline voice), -1 the panel itself (not a button).
 // Only the shown page's buttons can be hit.
@@ -125,7 +125,7 @@ internal fun GameView.handleSettingsTap(hit: Int) {
         }
         9 -> {
             newGameConfirm.cancel()
-            if (stickersConfirm.tap(now, confirmMs())) { resetStickers(); tell("Stickers cleared, a fresh board.", now) }
+            if (stickersConfirm.tap(now, confirmMs())) { resetProgress(); tell("Progress cleared, a fresh board.", now) }
         }
         14 -> turnSettingsPage(SETTINGS_GATE)
         15 -> turnSettingsPage(SETTINGS_KID)
@@ -141,16 +141,21 @@ internal fun GameView.handleSettingsTap(hit: Int) {
     }
 }
 
-/** Back to 0 of 12 stickers and an empty donut box. The board is banked and cleared first so nothing from it counts again. */
-internal fun GameView.resetStickers() {
+/**
+ * The whole game as on a fresh install: stickers, donut box, friends, toppings, shop, party, picture goal and the
+ * first-run demo (see [Prefs.clearProgress]). The board is banked and cleared first so nothing from it counts again.
+ */
+internal fun GameView.resetProgress() {
     startOver()
-    // Donut friends (prefs.friendsMet) and toppings (prefs.toppingsEarned, prefs.topping) are kept forever:
-    // a sticker reset leaves them alone on purpose.
-    prefs.lifetimeDonuts = 0; prefs.highScore6x6 = 0; prefs.highScore8x8 = 0
-    prefs.bestChainLength = 0; prefs.sessionCount = 0; prefs.goldenPopped = false
-    sessionSaved = 0; earnedMask = 0; prefs.stickersAnnounced = 0; boxesSeen = -1; allStickersParty = false
+    prefs.clearProgress()
+    sessionSaved = 0; earnedMask = 0; boxesSeen = -1; allStickersParty = false
     showSomeonePending = SHOW_NONE; showSomeoneKind = SHOW_NONE; showSomeoneMs = -1L
+    stickerFlyMs = -1L; friendFlyMs = -1L; toppingFlyMs = -1L; stickersPage = 0
     setParty(PartyState()); partyShownFill = -1f
+    topping = Topping.PLAIN; seasonWorn = null; seasonCheckMs = -1L   // in season, checkSeason brings its look again
+    buildSprites()
+    prompt = null; promptsFinished = 0; promptSeen = -1; promptDoneMs = -1L; promptPopMs = -1L
+    tutorialActive = true; tutorialStartMs = -1L
     closeSettings()
 }
 

@@ -209,7 +209,7 @@ class GameInputPanelsTest : GameInputTestBase() {
     }
 
     @Test
-    fun tappingResetStickersDisarmsNewGame() {
+    fun tappingResetProgressDisarmsNewGame() {
         val v = planted()
         v.board.donutsCleared[DonutType.CHOCOLATE] = 4
         openGrownUps(v)
@@ -221,7 +221,7 @@ class GameInputPanelsTest : GameInputTestBase() {
     }
 
     @Test
-    fun resetStickersNeedsTwoTapsAndZeroesProgress() {
+    fun resetProgressNeedsTwoTapsAndZeroesTheTotals() {
         val v = planted()
         openGrownUps(v)
         v.prefs.lifetimeDonuts = 50; v.prefs.highScore6x6 = 20; v.prefs.highScore8x8 = 9

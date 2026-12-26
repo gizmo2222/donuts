@@ -36,10 +36,10 @@ class PlayTallyInputTest : GameInputTestBase() {
     }
 
     @Test
-    fun theTallyOutlivesTheViewAndNewGameAndResetStickers() {
+    fun theTallyOutlivesTheViewAndNewGameAndResetProgress() {
         val v = planted()
         drag(v, 0 to 0, 0 to 1, 0 to 2)
-        v.startOver(); v.resetStickers()
+        v.startOver(); v.resetProgress()
         val again = GameView(TestViews.app(), GameBoard(6, 6, kotlin.random.Random(2)), v.prefs)
         assertEquals(1, again.playTally.chains(3))
     }

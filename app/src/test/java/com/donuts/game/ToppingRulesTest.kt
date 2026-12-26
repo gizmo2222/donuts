@@ -46,7 +46,7 @@ class ToppingRulesTest {
     }
 
     @Test fun earnedToppingsStayAfterLifetimeDrops() {
-        // a sticker reset zeroes lifetime donuts; what was earned is still offered and nothing is revealed again
+        // up to 2.0.8 a reset zeroed only lifetime donuts; what was earned is still offered and nothing is revealed again
         assertNull(ToppingRules.next(0, 3))
         assertEquals(listOf(Topping.PLAIN, Topping.SPRINKLES, Topping.CHOC_CHIPS, Topping.STARS), ToppingRules.unlocked(3))
         assertEquals(Topping.STARS, ToppingRules.chosen("stars", 3))
@@ -95,14 +95,15 @@ class ToppingRulesTest {
         assertEquals(0, prefs.toppingsEarned)
     }
 
-    @Test fun resetStickersKeepsToppings() {
+    @Test fun resetProgressTakesTheToppingsBack() {
         val v = TestViews.gameView()
         v.prefs.toppingsEarned = 2
-        v.prefs.topping = "chips"
+        v.wearTopping(Topping.CHOC_CHIPS)
         v.prefs.lifetimeDonuts = 400
-        v.resetStickers()
+        v.resetProgress()
         assertEquals(0, v.prefs.lifetimeDonuts)
-        assertEquals(2, v.prefs.toppingsEarned)
-        assertEquals(Topping.CHOC_CHIPS, ToppingRules.chosen(v.prefs.topping, v.prefs.toppingsEarned))
+        assertEquals(0, v.prefs.toppingsEarned)
+        assertNull(v.prefs.topping)
+        assertEquals(Topping.PLAIN, v.topping)
     }
 }

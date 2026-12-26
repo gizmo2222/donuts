@@ -63,7 +63,7 @@ class GameView(context: Context, initialBoard: GameBoard, internal val prefs: Pr
     internal var settingsSc = 1f     // < 1 only when even the compact settings page is too tall for the screen
 
     // The settings panel has three pages: Steven's (sound, voice, buzz, hints), the grown-ups gate, and
-    // the grown-ups corner (size, New game, Reset stickers). panelRect, settingsSc and
+    // the grown-ups corner (size, New game, Reset progress). panelRect, settingsSc and
     // settingsCloseRect always hold the shown page's values; showSettingsPage copies them in.
     internal var settingsPage      = SETTINGS_KID
     internal val settingsPageRects = Array(3) { RectF() }

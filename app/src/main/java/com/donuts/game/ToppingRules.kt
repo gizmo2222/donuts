@@ -18,9 +18,8 @@ enum class Topping(val key: String, val unlockAt: Int) {
  * Which toppings Steven has earned and which one he picked (pure, no Android types).
  *
  * Toppings are earned in a fixed order as lifetime donuts pass [Topping.unlockAt]. Like the donut friends,
- * earned toppings are kept forever: the count lives in `Prefs.toppingsEarned`, so a sticker reset (which zeroes
- * lifetime donuts) never takes one back. [next] hands them out one at a time, so a big jump still gives each
- * its own reveal.
+ * an earned topping stays: the count lives in `Prefs.toppingsEarned`, and only Reset progress clears it.
+ * [next] hands them out one at a time, so a big jump still gives each its own reveal.
  */
 object ToppingRules {
     val TOPPINGS: List<Topping> = Topping.values().toList()

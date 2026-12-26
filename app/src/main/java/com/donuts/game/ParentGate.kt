@@ -3,7 +3,7 @@ package com.donuts.game
 import kotlin.random.Random
 
 /**
- * The grown-ups gate in front of New game, Reset stickers and the grid size: a times-table
+ * The grown-ups gate in front of New game, Reset progress and the grid size: a times-table
  * question written in words ("What is seven times eight?"), answered with two digits on a
  * keypad. An early reader cannot read the words and a guess is one in ninety. Every answer is
  * two digits (3..9 times 4..9), so the second digit always decides. No Android types.

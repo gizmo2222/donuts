@@ -61,12 +61,12 @@ class PartyMeterViewTest {
         assertEquals(PartyState(17, 2), v.party)
     }
 
-    @Test fun resetStickersEmptiesTheMeterButNewGameKeepsIt() {
+    @Test fun resetProgressEmptiesTheMeterButNewGameKeepsIt() {
         val v = TestViews.quietView()
         v.setParty(PartyState(20, 0))
         v.startOver()
         assertEquals(20, v.party.meter)
-        v.resetStickers()
+        v.resetProgress()
         assertEquals(PartyState(), v.party)
         assertEquals(0, v.prefs.partyMeter)
         assertEquals(0, v.prefs.partyLeft)
