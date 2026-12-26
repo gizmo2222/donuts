@@ -1,6 +1,7 @@
 package com.donuts.game
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,4 +96,25 @@ class LayoutMathTest {
     @Test fun clampCenterPushesAwayFromTheRightEdge() = assertEquals(220f, LayoutMath.clampCenter(280f, 80f, 0f, 300f), 0f)
 
     @Test fun clampCenterUsesTheSpanCentreWhenTheTextIsWider() = assertEquals(150f, LayoutMath.clampCenter(20f, 160f, 0f, 300f), 0f)
+
+    // The width of an 8x8 donut, the density and the pixels per inch, as the phones themselves report them
+
+    @Test fun aGalaxysDonutsAreWideEnoughOnTheGlass() {
+        assertTrue("S24, 42 dp and 7.7 mm", LayoutMath.fingerWide(126f, 3f, 415.64f))
+        assertTrue("S23, 42 dp and 7.5 mm", LayoutMath.fingerWide(126f, 3f, 428.63f))
+    }
+
+    @Test fun aSmallScreensDonutsStayTooSmall() {
+        assertFalse("5-inch phone, 42 dp and 7.3 mm", LayoutMath.fingerWide(84f, 2f, 294f))
+        assertFalse("320 dp phone, 37 dp and 5.9 mm", LayoutMath.fingerWide(74f, 2f, 320f))
+        assertFalse("front of a fold, 43 dp and 6.9 mm", LayoutMath.fingerWide(113.1f, 2.625f, 416.73f))
+    }
+
+    @Test fun fortyEightDpIsEnoughWhateverTheScreenReports() {
+        for (xdpi in listOf(0f, Float.NaN, 210f, 429f, 2000f)) assertTrue("$xdpi", LayoutMath.fingerWide(126f, 2.625f, xdpi))
+    }
+
+    @Test fun aScreenThatReportsNoRealSizeIsJudgedByDpAlone() {
+        for (xdpi in listOf(0f, -1f, Float.NaN, 160f)) assertFalse("$xdpi", LayoutMath.fingerWide(84f, 2f, xdpi))
+    }
 }

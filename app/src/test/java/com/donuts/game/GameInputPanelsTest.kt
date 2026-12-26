@@ -93,9 +93,10 @@ class GameInputPanelsTest : GameInputTestBase() {
         assertEquals(6, v.board.rows)
     }
 
-    /** On a 360 dp phone an 8x8 donut would be 42 dp wide: the button says so, boops and changes nothing. */
+    /** On a 5-inch phone an 8x8 donut would be 42 dp and 7.3 mm wide: the button says so, boops and changes nothing. */
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
     fun aBoardTooTinyToTouchIsNotOnOffer() {
+        TestViews.xdpi(294f)
         val v = TestViews.gameView(720, 1280, 6)
         openGrownUps(v)
         assertTrue(v.canPickGrid(0)); assertFalse(v.canPickGrid(1))
@@ -111,6 +112,7 @@ class GameInputPanelsTest : GameInputTestBase() {
     /** A board that already is 8x8 on such a phone goes on, and 6x6 is a tap away. */
     @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
     fun theSizeInUseStaysUntilAnotherIsPicked() {
+        TestViews.xdpi(294f)
         val v = TestViews.gameView(720, 1280, 8)
         openGrownUps(v)
         assertTrue(v.canPickGrid(1))
@@ -118,6 +120,19 @@ class GameInputPanelsTest : GameInputTestBase() {
         tap(v, v.gridRects[0])
         assertEquals(6, v.board.rows)
         assertFalse(v.canPickGrid(1))
+    }
+
+    /** A Galaxy S24 is 360 dp wide too, but its dp are bigger: a 42 dp donut is 7.7 mm there, and 8x8 is on offer. */
+    @Test @Config(qualifiers = "w360dp-h780dp-port-xxhdpi")
+    fun aGalaxysBiggerDpLetsItHaveTheBigBoard() {
+        TestViews.xdpi(415.64f)
+        val v = TestViews.gameView(1080, 2340, 6)
+        openGrownUps(v)
+        assertTrue(v.canPickGrid(0)); assertTrue(v.canPickGrid(1))
+        assertTrue(v.accessNodes().none { "too small to touch" in it.label })
+        tap(v, v.gridRects[1])
+        assertEquals(8, v.prefs.gridSize)
+        assertEquals(8, v.board.rows)
     }
 
     @Test

@@ -34,7 +34,7 @@ Tap the gear above the board:
 
 - **Sound** — on / off (on by default)
 - **Hints** — on / off; when on, a valid chain is highlighted after 5 seconds idle
-- **Donut size** — Big (6×6 board, the default, five donut types so long chains come easier) or Small (8×8 board, all six); Small needs a screen where each donut is still at least 48 dp (about 410 dp wide), and says "Too tiny here" on a narrower one
+- **Donut size** — Big (6×6 board, the default, five donut types so long chains come easier) or Small (8×8 board, all six); Small needs a screen where each donut is still at least 48 dp or 7.4 mm wide (a screen about 63 mm across), and says "Too tiny here" on a narrower one
 - **New game** — fresh board and counter (tap twice to confirm)
 
 Stickers live behind the medal above the board. Each locked sticker says what to do to earn it.

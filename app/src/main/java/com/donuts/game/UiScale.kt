@@ -14,6 +14,9 @@ import kotlin.math.min
 class UiScale(context: Context) {
     val density: Float = context.resources.displayMetrics.density
 
+    /** Pixels per inch across the screen, as the phone reports them: for real millimetres, which [density] cannot give. */
+    val xdpi: Float = context.resources.displayMetrics.xdpi
+
     /** Pixels per design-dp for the current surface size. */
     var u: Float = density
         private set

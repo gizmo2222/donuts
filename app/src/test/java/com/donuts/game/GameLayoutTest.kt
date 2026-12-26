@@ -200,6 +200,7 @@ class GameLayoutTest {
             Case(1080, 2400, "w411dp-h914dp-port-420dpi", false, false),
             Case(2400, 1080, "w914dp-h411dp-land-420dpi", false, false),
             Case(720, 1280, "w360dp-h640dp-port-xhdpi", false, false),
+            Case(1080, 2340, "w360dp-h780dp-port-xxhdpi", false, false),
             Case(1600, 2560, "w800dp-h1280dp-port-xhdpi", true, false),
             Case(2560, 1600, "w1280dp-h800dp-land-xhdpi", true, true))
         for ((w, h, q, roomy, beside) in cases) for (g in grids) {

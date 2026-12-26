@@ -19,6 +19,13 @@ object LayoutMath {
     /** Board side: the smaller of the two room measures, never negative. */
     fun boardSide(roomW: Float, roomH: Float): Float = min(roomW, roomH).coerceAtLeast(0f)
 
+    /**
+     * Whether a donut [px] wide is wide enough for a finger: [TOUCH_DP] at this [density], or [TOUCH_MM] on the glass
+     * by the pixels per inch the screen reports ([xdpi]). Half of what the density stands for, or less, is no real reading.
+     */
+    fun fingerWide(px: Float, density: Float, xdpi: Float): Boolean =
+        px >= TOUCH_DP * density || (xdpi > density * 80f && px / xdpi * 25.4f >= TOUCH_MM)
+
     /** Panel-local y for a touch at [screenY] while the panel is drawn translated down by [slideY]. */
     fun panelLocalY(screenY: Float, slideY: Float): Float = screenY - slideY
 

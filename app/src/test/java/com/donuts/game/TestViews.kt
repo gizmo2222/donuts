@@ -19,6 +19,9 @@ import kotlin.random.Random
 internal object TestViews {
     fun app(): Application = RuntimeEnvironment.getApplication()
 
+    /** Lets the screen report [v] pixels per inch (Robolectric's own are the density's). Call it before [gameView]. */
+    fun xdpi(v: Float) { app().resources.displayMetrics.xdpi = v }
+
     /** A laid-out GameView with a seeded board. The tutorial is marked seen unless [tutorialSeen] is false. */
     fun gameView(
         w: Int = 1080, h: Int = 2400, grid: Int = 6, seed: Int = 1, tutorialSeen: Boolean = true

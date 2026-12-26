@@ -17,7 +17,8 @@ import java.io.FileOutputStream
  * Renders every screen state to PNG files for the UI review, at phone and tablet sizes.
  * It is skipped in the normal suite; tools\gallery.ps1 runs it with the system property
  * `donuts.gallery` set to the output folder (via the init script tools\gallery.gradle).
- * Only the smallest phone has window insets (its status bar and buttons); the emulator shots cover the others.
+ * Only the smallest phone and the Galaxy have window insets (their status bar and buttons); the emulator shots cover
+ * the others.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -26,13 +27,15 @@ class ScreenGallery {
     private val outDir: String? = System.getProperty("donuts.gallery")?.takeIf { it.isNotBlank() }
 
     private class Size(val name: String, val w: Int, val h: Int, val qualifiers: String, val allStates: Boolean,
-                       val insetT: Int = 0, val insetB: Int = 0)
+                       val insetT: Int = 0, val insetB: Int = 0, val xdpi: Float? = null)
 
     private val sizes = listOf(
         Size("phone", 1080, 2400, "w411dp-h914dp-port-420dpi", true),
         Size("phone-land", 2400, 1080, "w914dp-h411dp-land-420dpi", false),
         Size("small", 720, 1280, "w360dp-h640dp-port-xhdpi", false),
         Size("smallest", 640, 1138, "w320dp-h569dp-port-xhdpi", false, insetT = 48, insetB = 96),
+        // A Galaxy S24 with navigation buttons, as one reports itself: 360 dp wide, each dp bigger than a Pixel's
+        Size("galaxy", 1080, 2340, "w360dp-h780dp-port-xxhdpi", false, insetT = 103, insetB = 144, xdpi = 415.64f),
         Size("tablet", 2560, 1600, "w1280dp-h800dp-land-xhdpi", false),
         Size("tablet-port", 1600, 2560, "w800dp-h1280dp-port-xhdpi", false),
     )
@@ -95,6 +98,7 @@ class ScreenGallery {
 
     private fun render(size: Size) {
         RuntimeEnvironment.setQualifiers(size.qualifiers)
+        size.xdpi?.let { TestViews.xdpi(it) }
         home(size)
         home(size, ShopRules.COUNT, "01b-home-shop-full")
         home(size, 7, "01c-home-shop-reveal", seen = 6, waitMs = ShopRules.REVEAL_DELAY_MS + ShopRules.REVEAL_MS * 35 / 100)
@@ -167,6 +171,7 @@ class ScreenGallery {
             v.today = { java.time.LocalDate.of(2026, 10, 12) }; v.seasonCheckMs = -1L
             shoot(v, size, "32-toppings-season", warm = 30, step = 20L) { v.stickersPage = 2; v.stickersOpen = true }
         }
+        shoot(game(size, grid = 8), size, "11-board-8x8")
         if (!size.allStates) return
         run {
             val v = game(size)
@@ -182,7 +187,6 @@ class ScreenGallery {
             val v = game(size) { it.lifetimeDonuts = 125 }
             shoot(v, size, "10-stickers-box-full", warm = 30, step = 20L) { v.stickersOpen = true }
         }
-        shoot(game(size, grid = 8), size, "11-board-8x8")
         run {
             val v = game(size)
             shoot(v, size, "12-popping", warm = 4) { drag(v, 3, release = true) }
@@ -258,6 +262,7 @@ class ScreenGallery {
     @Test fun phoneLandscape() = shots("phone-land")
     @Test fun smallPhone() = shots("small")
     @Test fun smallestPhone() = shots("smallest")
+    @Test fun galaxyPhone() = shots("galaxy")
     @Test fun tablet() = shots("tablet")
     @Test fun tabletPortrait() = shots("tablet-port")
 }

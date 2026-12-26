@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
   Renders every screen state of the game to PNG files (the ScreenGallery test, drawn by Robolectric on the
-  JVM, no emulator) at six sizes: phone, phone-land, small, smallest, tablet and tablet-port. Files are named
-  <size>__<NN-state>.png. The folder is emptied first. Gradle output goes to build\logs\gallery.log.
+  JVM, no emulator) at seven sizes: phone, phone-land, small, smallest, galaxy (a Galaxy S24), tablet and
+  tablet-port. Files are named <size>__<NN-state>.png. The folder is emptied first. Gradle output goes to
+  build\logs\gallery.log.
 .PARAMETER Out
   Output folder. Default: build\shots\gallery under the repository root.
 .PARAMETER Size
-  Render only these sizes (test method names: phone, phoneLandscape, smallPhone, smallestPhone, tablet,
-  tabletPortrait).
+  Render only these sizes (test method names: phone, phoneLandscape, smallPhone, smallestPhone, galaxyPhone,
+  tablet, tabletPortrait).
 .PARAMETER Quiet
   Print only the verdict line.
 .EXAMPLE
@@ -17,7 +18,7 @@
 #>
 param(
     [string]$Out = '',
-    [ValidateSet('phone', 'phoneLandscape', 'smallPhone', 'smallestPhone', 'tablet', 'tabletPortrait')][string[]]$Size = @(),
+    [ValidateSet('phone', 'phoneLandscape', 'smallPhone', 'smallestPhone', 'galaxyPhone', 'tablet', 'tabletPortrait')][string[]]$Size = @(),
     [switch]$Quiet
 )
 $root = Split-Path -Parent $PSScriptRoot

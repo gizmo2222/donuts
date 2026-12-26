@@ -7,8 +7,15 @@ import kotlin.math.*
 // Where everything sits: board, HUD and the two panels.
 // Part of GameView: these are extension functions on it, split out of GameView.kt.
 
-/** The least a finger needs, in dp: what Android asks of a touch target, and of a donut before its size is offered. */
+/** The least a finger needs, in dp: what Android asks of a touch target. */
 internal const val TOUCH_DP = 48f
+
+/**
+ * The least a donut needs on the glass, in mm, where it is under [TOUCH_DP]: what 48 dp comes to on a Pixel 8a. Many
+ * phones draw a dp bigger than the 1/160 inch it stands for, so the 42 dp donuts of a Galaxy S24 are 7.7 mm wide. On a
+ * 5-inch phone 42 dp is 7.3 mm, and that stays too small.
+ */
+internal const val TOUCH_MM = 7.4f
 
 internal fun GameView.computeLayout() {
     val w = surfaceW.toFloat(); val h = surfaceH.toFloat()
@@ -40,7 +47,8 @@ internal fun GameView.computeLayout() {
     else partyMeterRect.setEmpty()
 
     // A size whose donuts would be smaller than a finger is not offered here; the biggest donuts always are
-    for (i in gridOptions.indices) gridOffered[i] = i == 0 || plan.boardPx / gridOptions[i] >= TOUCH_DP * uiScale.density
+    for (i in gridOptions.indices)
+        gridOffered[i] = i == 0 || LayoutMath.fingerWide(plan.boardPx / gridOptions[i], uiScale.density, uiScale.xdpi)
 
     excludeBackSwipe(plan.boardPx)
     layoutSettingsPanel(safeL, safeT, safeW, safeH)

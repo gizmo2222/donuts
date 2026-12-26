@@ -12,8 +12,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The settings pages and the sticker panel on the smallest phones, also with the phone's larger text: every button
- * a finger's width, every word at least 12 dp, inside its button and clear of the other words.
+ * The settings pages and the sticker panel on the smallest phones and a Galaxy S24, also with the phone's larger text:
+ * every button a finger's width, every word at least 12 dp, inside its button and clear of the other words.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,23 +39,29 @@ class SmallScreenPanelsTest : GameInputTestBase() {
             drawText(text.substring(start, end), x, y, paint)
     }
 
-    private class Phone(val name: String, val w: Int, val h: Int)
+    private class Phone(val name: String, val w: Int, val h: Int, val insetT: Int, val insetB: Int, val xdpi: Float)
 
-    // 24 dp of status bar and 48 dp of navigation buttons, as such phones have them
-    private val phones = listOf(Phone("w320dp-h569dp-port-xhdpi", 640, 1138), Phone("w360dp-h640dp-port-xhdpi", 720, 1280))
+    // Each with its status bar and navigation buttons, and the pixels per inch it reports. The last is a Galaxy S24,
+    // the only one of them with 8x8 on offer.
+    private val phones = listOf(
+        Phone("w320dp-h569dp-port-xhdpi", 640, 1138, 48, 96, 320f),
+        Phone("w360dp-h640dp-port-xhdpi", 720, 1280, 48, 96, 294f),
+        Phone("w360dp-h780dp-port-xxhdpi", 1080, 2340, 103, 144, 415.64f),
+    )
 
     /** Runs [check] on each small phone at the usual text size, at the largest the page follows and at Android's largest. */
     private fun onSmallPhones(check: (GameView, String) -> Unit) {
         for (phone in phones) for (font in listOf(1f, 1.3f, 2f)) {
             RuntimeEnvironment.setQualifiers(phone.name)
             RuntimeEnvironment.setFontScale(font)
+            TestViews.xdpi(phone.xdpi)
             TestViews.app().getSharedPreferences("donuts", 0).edit().clear().commit()
             val p = Prefs(TestViews.app())
             p.stickersAnnounced = 0xFFF
             p.friendsMet = FriendRules.FRIEND_COUNT
             p.toppingsEarned = ToppingRules.EARNABLE
             val v = TestViews.gameView(phone.w, phone.h, 6)
-            v.insetT = 48; v.insetB = 96
+            v.insetT = phone.insetT; v.insetB = phone.insetB
             v.computeLayout()
             check(v, "${phone.name} font $font")
         }
@@ -107,6 +113,7 @@ class SmallScreenPanelsTest : GameInputTestBase() {
     @Test fun theGrownUpsPageFitsASmallPhone() = onSmallPhones { v, at ->
         repeat(1200) { v.playTally.record(3 + it % 6) }
         openGrownUps(v)
+        assertEquals("$at: 8x8", v.surfaceW == 1080, v.canPickGrid(1))
         slidePanels(v)
         checkPanel(v, v.panelRect, "Grown-ups", at)
     }
