@@ -91,9 +91,13 @@ class ResetProgressTest : GameInputTestBase() {
         v.stickersPage = 2
         val now = TestViews.now()
         v.stickerFlyMs = now; v.friendFlyMs = now; v.toppingFlyMs = now
+        v.earnedMask = 0xFFF; v.boxesSeen = 9; v.showSomeonePending = SHOW_BOX
         tapReset(v)
         assertEquals(Topping.PLAIN, v.topping)
         assertEquals(listOf(-1L, -1L, -1L), listOf(v.stickerFlyMs, v.friendFlyMs, v.toppingFlyMs))
+        assertEquals("every sticker can fly in again", 0, v.earnedMask)
+        assertTrue("the next full box is the first one", v.boxesSeen <= 0)
+        assertEquals("no card for an old success", SHOW_NONE, v.showSomeonePending)
         assertEquals(0, v.stickersPage)
         assertEquals(0, v.displayedLifetime())
         assertTrue("the first-run demo runs again", v.tutorialActive)
